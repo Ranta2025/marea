@@ -55,7 +55,7 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 8),
             _link(
               'Agregar a la pantalla de inicio',
-              'Un cuadro con los días que faltan, sin abrir la app',
+              'Los días que faltan, la fecha y tu próxima pastilla',
               () => _addWidget(context),
             ),
           ]),

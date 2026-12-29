@@ -22,8 +22,19 @@ class AndroidHomeWidget implements HomeWidget {
     final days = widgetDays(journal, today);
     return _channel.invokeMethod('update', {
       'from': dayText(today),
-      'big': [for (final d in days) d.big],
-      'small': [for (final d in days) d.small],
+      'days': [
+        for (final d in days)
+          {
+            'big': d.big,
+            'caption': d.caption,
+            'date': d.date,
+            'range': d.range,
+            'doses': [
+              for (final dose in d.doses)
+                {'minutes': dose.minutes, 'text': dose.text},
+            ],
+          },
+      ],
       'background': palette.background.toARGB32(),
       'ink': palette.ink.toARGB32(),
       'muted': palette.muted.toARGB32(),

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -15,8 +16,9 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * The days left, on the home screen. The app sends the text of the next days
- * (lib/domain/widget_days.dart); this only picks the one for today.
+ * The essentials on the home screen: days left, likely date and next dose. The
+ * app sends the text of the next days (lib/domain/widget_days.dart); this only
+ * picks what is right for now.
  */
 class CycleWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -24,16 +26,22 @@ class CycleWidget : AppWidgetProvider() {
         if (intent.action in REFRESH) refresh(context)
     }
 
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { manager.updateAppWidget(it, views(context)) }
-        scheduleMidnight(context)
-    }
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        refresh(context)
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        id: Int,
+        options: Bundle,
+    ) = refresh(context)
 
     companion object {
-        private const val NEW_DAY = "com.ranta2025.marea.NEW_DAY"
+        private const val REFRESH_NOW = "com.ranta2025.marea.REFRESH_WIDGET"
+        private const val WIDE_DP = 170
         private const val DAY_MS = 24L * 60 * 60 * 1000
         private val REFRESH = setOf(
-            NEW_DAY,
+            REFRESH_NOW,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
         )
@@ -60,12 +68,34 @@ class CycleWidget : AppWidgetProvider() {
         private fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(component(context))
-            if (ids.isEmpty()) return
-            manager.updateAppWidget(ids, views(context))
-            scheduleMidnight(context)
+            ids.forEach { manager.updateAppWidget(it, views(context, isWide(manager, it))) }
+            if (ids.isNotEmpty()) scheduleNext(context)
         }
 
-        private fun views(context: Context): RemoteViews {
+        /** Room for the date beside the number, not only under it. */
+        private fun isWide(manager: AppWidgetManager, id: Int): Boolean =
+            manager.getAppWidgetOptions(id)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) >= WIDE_DP
+
+        private fun data(context: Context): JSONObject? =
+            prefs(context).getString("data", null)?.let(::JSONObject)
+
+        /** What the app worked out for today; null after weeks without it. */
+        private fun today(data: JSONObject): JSONObject? =
+            data.getJSONArray("days").optJSONObject(daysSince(data.getString("from")))
+
+        private fun minutesNow(): Int = Calendar.getInstance().run {
+            get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE)
+        }
+
+        private fun nextDose(day: JSONObject?): JSONObject? {
+            val doses = day?.getJSONArray("doses") ?: return null
+            val now = minutesNow()
+            return (0 until doses.length()).map(doses::getJSONObject)
+                .firstOrNull { it.getInt("minutes") >= now }
+        }
+
+        private fun views(context: Context, wide: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.cycle_widget)
             views.setOnClickPendingIntent(
                 R.id.widget_root,
@@ -77,21 +107,21 @@ class CycleWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
-            val text = prefs(context).getString("data", null) ?: return views
-            val data = JSONObject(text)
-            val day = daysSince(data.getString("from"))
-            val big = data.getJSONArray("big")
-            val known = day in 0 until big.length()
-            // After weeks without opening the app the count means nothing.
-            val small = if (known) data.getJSONArray("small").getString(day) else "Abre la app"
-            views.setTextViewText(R.id.widget_big, if (known) big.getString(day) else "Marea")
-            views.setTextViewText(R.id.widget_small, small)
-            views.setViewVisibility(
-                R.id.widget_small,
-                if (small.isEmpty()) View.GONE else View.VISIBLE,
-            )
-            views.setTextColor(R.id.widget_big, data.getInt("ink"))
-            views.setTextColor(R.id.widget_small, data.getInt("muted"))
+            val data = data(context) ?: return views
+            val day = today(data)
+            val date = day?.getString("date") ?: "Abre la app"
+            val caption = day?.getString("caption").orEmpty()
+            fun line(id: Int, text: String, color: String) {
+                views.setTextViewText(id, text)
+                views.setTextColor(id, data.getInt(color))
+                views.setViewVisibility(id, if (text.isEmpty()) View.GONE else View.VISIBLE)
+            }
+            line(R.id.widget_big, day?.getString("big") ?: "Marea", "ink")
+            line(R.id.widget_under, if (wide) caption else date, "muted")
+            views.setViewVisibility(R.id.widget_side, if (wide) View.VISIBLE else View.GONE)
+            line(R.id.widget_date, date, "ink")
+            line(R.id.widget_range, day?.getString("range").orEmpty(), "muted")
+            line(R.id.widget_dose, nextDose(day)?.getString("text").orEmpty(), "ink")
             views.setInt(R.id.widget_background, "setColorFilter", data.getInt("background"))
             views.setInt(R.id.widget_sea, "setColorFilter", data.getInt("sea"))
             return views
@@ -111,21 +141,24 @@ class CycleWidget : AppWidgetProvider() {
                 set(year, month, day)
             }.timeInMillis
 
-        /** Without waking the phone: it is enough that it is right when looked at. */
-        private fun scheduleMidnight(context: Context) {
-            val midnight = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_MONTH, 1)
+        /**
+         * At midnight, or when the dose it shows is past. Without waking the
+         * phone: it is enough that it is right when looked at.
+         */
+        private fun scheduleNext(context: Context) {
+            val dose = data(context)?.let { nextDose(today(it)) }
+            val next = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
+                set(Calendar.MINUTE, dose?.let { it.getInt("minutes") + 1 } ?: (24 * 60))
                 set(Calendar.SECOND, 5)
             }
             context.getSystemService(AlarmManager::class.java).set(
                 AlarmManager.RTC,
-                midnight.timeInMillis,
+                next.timeInMillis,
                 PendingIntent.getBroadcast(
                     context,
                     0,
-                    Intent(context, CycleWidget::class.java).setAction(NEW_DAY),
+                    Intent(context, CycleWidget::class.java).setAction(REFRESH_NOW),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
