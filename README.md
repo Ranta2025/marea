@@ -7,6 +7,7 @@ App de Android para seguir el ciclo menstrual. Todo lo anotado se queda en el te
 - **Próxima fecha** calculada con los ciclos anotados, con el rango de días en que puede llegar y su margen de error real.
 - **Avisos** al menos dos días antes, y con más margen si los ciclos varían. Por defecto no mencionan el período.
 - **Calendario, síntomas, ánimo y notas**, con los patrones que se repiten.
+- **Pastillas y tratamientos**: a una hora fija, con o sin semana de descanso, o cada ciertas horas. Avisa a la hora exacta y se marca desde la notificación.
 - **Seis paletas**: Cielo, Lavanda, Durazno, Menta, Rosa y Noche.
 - **Copias de seguridad** cifradas con contraseña.
 - **Actualizaciones** desde Ajustes. Es lo único que usa internet.
@@ -31,7 +32,7 @@ flutter run
 | Carpeta | Contenido |
 | --- | --- |
 | `lib/domain` | Reglas: predicción, estado del ciclo, patrones y avisos |
-| `lib/data` | Archivo local y copias cifradas |
+| `lib/data` | Archivo local, copias cifradas y dosis marcadas desde los avisos |
 | `lib/services` | Notificaciones y actualizador |
 | `lib/state` | Estado de la app |
 | `lib/ui` | Pantallas y paletas |
