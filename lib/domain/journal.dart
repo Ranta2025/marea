@@ -99,7 +99,6 @@ class Settings {
     this.notify = true,
     this.discreet = true,
     this.noticeHour = 9,
-    this.lock = false,
     this.palette = 'cielo',
   });
 
@@ -115,7 +114,6 @@ class Settings {
   /// Notifications say nothing about the period.
   final bool discreet;
   final int noticeHour;
-  final bool lock;
   final String palette;
 
   static const minCycle = 18, maxCycle = 60;
@@ -130,7 +128,6 @@ class Settings {
     bool? notify,
     bool? discreet,
     int? noticeHour,
-    bool? lock,
     String? palette,
   }) => Settings(
     onboarded: onboarded ?? this.onboarded,
@@ -141,7 +138,6 @@ class Settings {
     notify: notify ?? this.notify,
     discreet: discreet ?? this.discreet,
     noticeHour: noticeHour ?? this.noticeHour,
-    lock: lock ?? this.lock,
     palette: palette ?? this.palette,
   );
 
@@ -154,7 +150,6 @@ class Settings {
     'notify': notify,
     'discreet': discreet,
     'noticeHour': noticeHour,
-    'lock': lock,
     'palette': palette,
   };
 
@@ -179,7 +174,6 @@ class Settings {
       notify: flag('notify', base.notify),
       discreet: flag('discreet', base.discreet),
       noticeHour: number('noticeHour', base.noticeHour, 0, 23),
-      lock: flag('lock', base.lock),
       palette: map['palette'] is String
           ? map['palette']! as String
           : base.palette,

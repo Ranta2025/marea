@@ -7,8 +7,6 @@
          there is no exact-alarm permission. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- The lock (local_auth). -->
-    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
         android:label="Marea"
         android:name="${applicationName}"

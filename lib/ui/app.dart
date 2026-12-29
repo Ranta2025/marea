@@ -4,22 +4,41 @@ import 'package:material_ui/material_ui.dart';
 import '../state/app_model.dart';
 import '../state/update_controller.dart';
 import 'calendar_page.dart';
-import 'lock_gate.dart';
 import 'onboarding.dart';
 import 'palette.dart';
 import 'patterns_page.dart';
 import 'settings_page.dart';
 import 'today_page.dart';
 
-class MareaApp extends StatelessWidget {
+class MareaApp extends StatefulWidget {
   const MareaApp({super.key, required this.model, required this.updates});
 
   final AppModel model;
   final UpdateController updates;
 
   @override
+  State<MareaApp> createState() => _MareaAppState();
+}
+
+class _MareaAppState extends State<MareaApp> {
+  // The day may have changed while the app was in the background.
+  late final _listener = AppLifecycleListener(onResume: widget.model.refresh);
+
+  @override
+  void initState() {
+    super.initState();
+    _listener;
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => AppScope(
-    model: model,
+    model: widget.model,
     child: Builder(
       builder: (context) {
         final settings = AppScope.of(context).settings;
@@ -42,10 +61,10 @@ class MareaApp extends StatelessWidget {
                   ? Brightness.light
                   : Brightness.dark,
             ),
-            child: LockGate(child: child!),
+            child: child!,
           ),
           home: settings.onboarded
-              ? Shell(updates: updates)
+              ? Shell(updates: widget.updates)
               : const Onboarding(),
         );
       },

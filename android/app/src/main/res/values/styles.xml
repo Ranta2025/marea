@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window shown while the process starts, with the system in light mode.
-         AppCompat: the biometric dialog of local_auth needs it. -->
-    <style name="LaunchTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <!-- Window shown while the process starts, with the system in light mode. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
     <!-- Window behind the Flutter UI once the process has started. -->
-    <style name="NormalTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="NormalTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
 </resources>

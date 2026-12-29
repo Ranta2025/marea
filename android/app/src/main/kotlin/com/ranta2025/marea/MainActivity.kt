@@ -5,18 +5,14 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import android.view.WindowManager
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-/**
- * The only activity; a FragmentActivity because local_auth needs one. Bridges
- * the in-app updater (lib/services/updater.dart) and the screen privacy flag.
- */
-class MainActivity : FlutterFragmentActivity() {
+/** The only activity. Bridges the in-app updater (lib/services/updater.dart). */
+class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -34,27 +30,6 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                     }
                     else -> result.notImplemented()
-                }
-            }
-        // setSecure(on): hides the app from screenshots and the recent apps.
-        MethodChannel(messenger, "marea/privacy")
-            .setMethodCallHandler { call, result ->
-                if (call.method != "setSecure") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
-                val on = call.argument<Boolean>("on")
-                if (on == null) {
-                    result.error("bad_args", "on is required", null)
-                    return@setMethodCallHandler
-                }
-                runOnUiThread {
-                    if (on) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
-                    result.success(null)
                 }
             }
     }

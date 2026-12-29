@@ -6,14 +6,12 @@ import '../domain/day.dart';
 import '../domain/journal.dart';
 import '../domain/reminders.dart';
 import '../services/notifications.dart';
-import '../services/privacy.dart';
 
 /// The journal on screen. Every change is saved and plans the reminders again.
 class AppModel extends ChangeNotifier {
   AppModel({
     required this.store,
     required this.scheduler,
-    required this.privacy,
     this._journal = const Journal(),
     this.damaged = false,
     DateTime Function()? clock,
@@ -21,7 +19,6 @@ class AppModel extends ChangeNotifier {
 
   final JournalStore store;
   final ReminderScheduler scheduler;
-  final Privacy privacy;
 
   /// The saved file could not be read when the app opened.
   final bool damaged;

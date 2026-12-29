@@ -81,13 +81,7 @@ class SettingsPage extends StatelessWidget {
               (v) => set(settings.copyWith(showFertile: v)),
             ),
         ]),
-        _section('Privacidad', [
-          toggle(
-            'Bloquear Marea',
-            'Pide tu huella o el PIN del teléfono al abrirla',
-            settings.lock,
-            (v) => _setLock(context, v),
-          ),
+        _section('Tus datos', [
           _link(
             'Guardar una copia',
             'Un archivo cifrado con tu contraseña',
@@ -159,21 +153,6 @@ class SettingsPage extends StatelessWidget {
     await model.updateSettings(model.settings.copyWith(notify: on));
   }
 
-  static Future<void> _setLock(BuildContext context, bool on) async {
-    final model = AppScope.of(context);
-    if (on && !await model.privacy.canLock()) {
-      if (!context.mounted) return;
-      return _say(
-        context,
-        'Primero pon un PIN o una huella en los ajustes del teléfono.',
-      );
-    }
-    // Turning it off also needs the owner of the phone.
-    if (!await model.privacy.unlock()) return;
-    await model.updateSettings(model.settings.copyWith(lock: on));
-    await model.privacy.setSecure(on);
-  }
-
   static Future<void> _pickHour(BuildContext context) async {
     final model = AppScope.of(context);
     final hour = await showModalBottomSheet<int>(
@@ -241,12 +220,8 @@ class SettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       applyChange(
         context,
-        // The lock belongs to this phone, not to the copy.
-        (now) => restored.copyWith(
-          settings: restored.settings.copyWith(
-            onboarded: true,
-            lock: now.settings.lock,
-          ),
+        (_) => restored.copyWith(
+          settings: restored.settings.copyWith(onboarded: true),
         ),
         'Copia restaurada.',
       );
@@ -310,10 +285,6 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (sure != true) return;
-    if (model.settings.lock) {
-      if (!await model.privacy.unlock()) return;
-      await model.privacy.setSecure(false);
-    }
     await model.erase();
   }
 }

@@ -6,7 +6,6 @@ import 'package:marea/domain/day.dart';
 import 'package:marea/domain/journal.dart' hide Flow;
 import 'package:marea/domain/reminders.dart';
 import 'package:marea/services/notifications.dart';
-import 'package:marea/services/privacy.dart';
 import 'package:marea/services/updater.dart';
 import 'package:marea/state/app_model.dart';
 import 'package:marea/state/update_controller.dart';
@@ -41,18 +40,6 @@ class FakeScheduler implements ReminderScheduler {
       planned = reminders;
 }
 
-class FakePrivacy implements Privacy {
-  bool available = true, opens = true;
-  bool? secure;
-
-  @override
-  Future<bool> canLock() async => available;
-  @override
-  Future<bool> unlock() async => opens;
-  @override
-  Future<void> setSecure(bool on) async => secure = on;
-}
-
 class FakeUpdater implements Updater {
   @override
   Future<AppVersion> currentVersion() async =>
@@ -67,8 +54,9 @@ class FakeUpdater implements Updater {
   }) async => true;
 }
 
-final now = DateTime(2026, 12, 29, 12);
-final today = dayOf(now);
+final start = DateTime(2026, 12, 29, 12);
+var now = start;
+final today = dayOf(start);
 const ready = Settings(onboarded: true);
 final regular =
     [
@@ -82,13 +70,11 @@ final regular =
 void main() {
   late FakeStore store;
   late FakeScheduler scheduler;
-  late FakePrivacy privacy;
   late AppModel model;
 
   setUp(() {
     store = FakeStore();
     scheduler = FakeScheduler();
-    privacy = FakePrivacy();
   });
 
   Future<void> open(
@@ -106,7 +92,6 @@ void main() {
     model = AppModel(
       store: store,
       scheduler: scheduler,
-      privacy: privacy,
       journal: journal,
       clock: () => now,
     );
@@ -242,30 +227,22 @@ void main() {
     expect(store.saved!.settings.notify, isFalse);
   });
 
-  testWidgets('locked until the phone says yes', (tester) async {
-    privacy.opens = false;
-    await open(tester, regular.copyWith(settings: ready.copyWith(lock: true)));
-    expect(find.text('Marea está bloqueada'), findsOneWidget);
-    expect(find.text('Me llegó hoy').hitTestable(), findsNothing);
-    privacy.opens = true;
-    await tap(tester, 'Desbloquear');
-    expect(find.text('Marea está bloqueada'), findsNothing);
-    expect(find.text('Me llegó hoy').hitTestable(), findsOneWidget);
-  });
-
-  testWidgets('the lock needs one on the phone and hides the app', (
-    tester,
-  ) async {
-    privacy.available = false;
+  testWidgets('coming back another day updates the count', (tester) async {
     await open(tester, regular);
-    await tap(tester, 'Ajustes');
-    await tap(tester, 'Bloquear Marea');
-    expect(find.textContaining('Primero pon un PIN'), findsOneWidget);
-    expect(model.settings.lock, isFalse);
-    privacy.available = true;
-    await tap(tester, 'Bloquear Marea');
-    expect(store.saved!.settings.lock, isTrue);
-    expect(privacy.secure, isTrue);
+    now = DateTime(2026, 12, 31, 8);
+    addTearDown(() => now = start);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('2 días'), findsOneWidget);
   });
 
   testWidgets('erasing asks first and forgets everything', (tester) async {

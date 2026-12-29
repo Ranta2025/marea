@@ -107,7 +107,6 @@ void main() {
           confirmedLong: {d('2026-09-12')},
           settings: const Settings(
             palette: 'menta',
-            lock: true,
             noticeHour: 20,
             onboarded: true,
           ),
