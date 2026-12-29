@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:marea/data/dose_inbox.dart';
 import 'package:marea/domain/journal.dart';
 import 'package:marea/domain/medicine.dart';
 import 'package:marea/domain/reminders.dart';
+import 'package:marea/services/notifications.dart';
 
 final start = DateTime(2026, 12, 29, 8);
 final now = DateTime(2026, 12, 29, 12);
@@ -22,6 +26,8 @@ List<DateTime> between(Medicine m, DateTime from, DateTime to) =>
     m.dosesBetween(from, to).toList();
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('doses', () {
     test('every 8 hours counts from the first dose', () {
       expect(
@@ -217,4 +223,54 @@ void main() {
       expect(plan.every((r) => r.id > 0 && r.id < 1 << 31), isTrue);
     });
   });
+
+  test(
+    'every reminder is armed again, also those Android says are waiting',
+    () async {
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      final waiting = <int, Object?>{99: null};
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('flutter_timezone'),
+        (_) async => {'identifier': 'America/Havana'},
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('dexterous.com/flutter/local_notifications'),
+        (call) async {
+          final args = call.arguments;
+          switch (call.method) {
+            case 'zonedSchedule':
+              final id = (args as Map)['id'] as int;
+              waiting[id] = args['payload'];
+              calls.add('schedule $id');
+            case 'cancel':
+              final id = (args as Map)['id'] as int;
+              waiting.remove(id);
+              calls.add('cancel $id');
+            case 'pendingNotificationRequests':
+              return [
+                for (final id in waiting.keys)
+                  {'id': id, 'title': '', 'body': '', 'payload': waiting[id]},
+              ];
+            case 'canScheduleExactNotifications' || 'initialize':
+              return true;
+          }
+          return null;
+        },
+      );
+
+      final scheduler = LocalReminderScheduler(DoseInbox('/unused'));
+      final at = DateTime(DateTime.now().year + 1);
+      final plan = [Reminder(1, at, 'a'), Reminder(2, at, 'b', exact: true)];
+      await scheduler.replaceAll(plan);
+      expect(calls, ['cancel 99', 'schedule 1', 'schedule 2']);
+
+      // A force stop drops the alarms, but the plugin still lists them.
+      calls.clear();
+      await scheduler.replaceAll(plan);
+      expect(calls, ['schedule 1', 'schedule 2']);
+    },
+  );
 }

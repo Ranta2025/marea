@@ -88,23 +88,20 @@ class LocalReminderScheduler implements ReminderScheduler {
     return done;
   }
 
-  /// Only touches what changed, so a cut halfway loses nothing that was right.
+  /// Arms every reminder again, even those that seem to be waiting: when the
+  /// phone puts the app into deep sleep or she stops it, Android drops its
+  /// alarms and the plugin still lists them. The same id replaces the old one,
+  /// so a cut halfway loses nothing that was right.
   Future<void> _replaceAll(List<Reminder> reminders) async {
     await _ensureReady();
-    final wanted = {for (final r in reminders) r.id: _payload(r)};
-    final waiting = {
-      for (final r in await _plugin.pendingNotificationRequests())
-        r.id: r.payload,
-    };
-    for (final id in waiting.keys) {
-      if (!wanted.containsKey(id)) await _plugin.cancel(id: id);
+    final wanted = {for (final r in reminders) r.id};
+    for (final old in await _plugin.pendingNotificationRequests()) {
+      if (!wanted.contains(old.id)) await _plugin.cancel(id: old.id);
     }
     final exact = await _android?.canScheduleExactNotifications() ?? false;
     for (final reminder in reminders) {
-      final payload = wanted[reminder.id]!;
-      if (waiting[reminder.id] == payload) continue;
       try {
-        await _schedule(reminder, payload, exact: exact && reminder.exact);
+        await _schedule(reminder, exact: exact && reminder.exact);
       } catch (error) {
         // One that fails must not take the others with it.
         debugPrint('Reminder ${reminder.id} was not scheduled: $error');
@@ -112,29 +109,24 @@ class LocalReminderScheduler implements ReminderScheduler {
     }
   }
 
-  /// Everything that makes a reminder what it is, to tell when it changed.
-  String _payload(Reminder reminder) => jsonEncode({
-    'at': momentText(reminder.at),
-    'zone': tz.local.name,
-    'body': reminder.body,
-    if (reminder.dose case final dose?) ...{
+  /// What the button needs to tick the dose.
+  String? _payload(Reminder reminder) => switch (reminder.dose) {
+    null => null,
+    final dose => jsonEncode({
       'medicine': dose.medicine,
+      'at': momentText(dose.at),
       'inbox': inbox.path,
-    },
-  });
+    }),
+  };
 
-  Future<void> _schedule(
-    Reminder reminder,
-    String payload, {
-    required bool exact,
-  }) {
+  Future<void> _schedule(Reminder reminder, {required bool exact}) {
     final at = reminder.at;
     final isDose = reminder.exact;
     return _plugin.zonedSchedule(
       id: reminder.id,
       title: 'Marea',
       body: reminder.body,
-      payload: payload,
+      payload: _payload(reminder),
       scheduledDate: tz.TZDateTime(
         tz.local,
         at.year,
