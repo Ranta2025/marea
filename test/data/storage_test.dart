@@ -34,6 +34,16 @@ void main() {
       expect(text((await store.load()).journal), text(one));
     });
 
+    test('a file with unreadable bytes also falls back', () async {
+      final store = JournalStore(dir);
+      await store.save(one);
+      await store.save(two);
+      File('${dir.path}/journal.json').writeAsBytesSync([0x7b, 0xff, 0xfe]);
+      final loaded = await store.load();
+      expect(loaded.damaged, isTrue);
+      expect(text(loaded.journal), text(one));
+    });
+
     test('a damaged file falls back to the previous copy, kept', () async {
       final store = JournalStore(dir);
       await store.save(one);

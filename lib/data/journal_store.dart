@@ -21,7 +21,10 @@ class JournalStore {
     for (final file in [_file, _previous]) {
       if (!await file.exists()) continue;
       try {
-        final journal = Journal.fromJson(jsonDecode(await file.readAsString()));
+        // utf8.decode reports bad bytes as a FormatException; readAsString
+        // would not.
+        final text = utf8.decode(await file.readAsBytes());
+        final journal = Journal.fromJson(jsonDecode(text));
         return (journal: journal, damaged: damaged);
       } on FormatException {
         damaged = true;
