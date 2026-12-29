@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moon over two waves; the source is assets/icon/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,41a11,11 0,1 0,22,0a11,11 0,1 0,-22,0Z" />
+    <path
+        android:fillColor="#A6CDF0"
+        android:pathData="M0,66C12,58 24,58 36,64C48,70 60,71 72,65C84,59 96,59 108,64L108,108L0,108Z" />
+    <path
+        android:fillColor="#2C6596"
+        android:pathData="M0,77C14,83 28,83 42,76C56,69 70,69 84,76C94,81 102,81 108,78L108,108L0,108Z" />
+</vector>
