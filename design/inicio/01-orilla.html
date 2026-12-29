@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orilla</title><style>:root{--bg:#F0F7FD;--sf:#FFFFFF;--ink:#1D3247;--mut:#4E647A;--soft:#D8E9F8;--main:#A6CDF0;--deep:#2C6596;--per:#F3A9A6;--on:#14283B;}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:auto;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:48px;min-width:48px}
+:focus-visible{outline:3px solid var(--deep);outline-offset:3px;border-radius:12px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}
+h1{font-size:22px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:650}
+.mut{color:var(--mut)}
+.pal{display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:24px;background:var(--sf);font-size:14px;font-weight:600}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--main);box-shadow:inset 0 0 0 1px var(--deep)}
+main{flex:1;padding:8px 20px 20px;display:flex;flex-direction:column;gap:20px}
+.cta{width:100%;min-height:60px;border-radius:20px;background:var(--main);color:var(--on);font-weight:650;font-size:18px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--sf);padding:8px 8px 14px;border-radius:24px 24px 0 0;position:sticky;bottom:0}
+nav button{font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;padding:0}
+nav [aria-current]{color:var(--deep);font-weight:700}
+dialog{border:0;border-radius:28px 28px 0 0;margin:auto auto 0;width:100%;max-width:480px;padding:24px 20px 28px;background:var(--sf);color:var(--ink)}
+dialog::backdrop{background:#0007}
+.sw{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.sw button{border-radius:18px;padding:10px;font-size:15px;font-weight:600;border:2px solid transparent}
+.sw [aria-pressed=true]{border-color:currentColor}
+.sw i{display:flex;height:34px;border-radius:12px;overflow:hidden;margin-bottom:6px}.sw i b{flex:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{position:relative;overflow-x:hidden}
+.sea{position:absolute;inset:316px 0 0;z-index:-1;color:var(--soft)}
+.sea svg{position:absolute;top:-46px;width:200%;height:48px;fill:currentColor;animation:w 14s linear infinite}
+.sea svg:first-child{color:var(--main);opacity:.55;top:-58px;height:60px;animation-duration:19s;animation-direction:reverse}
+.sea:after{content:"";position:absolute;inset:0;background:currentColor}
+@keyframes w{to{transform:translateX(-50%)}}
+.big{padding:20px 0 0;height:236px}.big strong{display:block;font-size:76px;line-height:1;letter-spacing:-.04em;font-weight:700}
+.big p{font-size:20px;line-height:1.35}
+ul{list-style:none;padding:12px 8px;display:grid;grid-template-columns:repeat(7,1fr);background:var(--sf);border-radius:22px;text-align:center}
+li{padding:8px 0;border-radius:0}li span{display:block;font-size:13px;color:var(--mut)}li b{font-size:17px}
+li.now{background:var(--main);color:var(--on);border-radius:16px}li.now span{color:inherit}
+li.r{box-shadow:inset 0 -5px var(--per)}li.x{background:var(--per);color:#3a1515}li.x span{color:inherit}
+.row{display:flex;align-items:center;gap:12px;text-align:left;background:var(--sf);border-radius:20px;padding:14px 18px;width:100%}.row span{flex:1}
+</style></head><body><header><h1>Hoy, 29 de diciembre</h1><button class="pal" id="po" aria-label="Cambiar colores"><span class="dot"></span><span class="pn">Cielo</span></button></header><main><section class="big"><p>Te llega en unos</p><strong>4 días</strong><p style="margin-top:10px">Lo más probable: sábado 2 de enero</p><p class="mut" style="font-size:16px">Entre el 1 y el 3</p></section><div class="sea" aria-hidden="true"><svg viewBox="0 0 1600 48" preserveAspectRatio="none"><path d="M0 24Q100 0 200 24T400 24T600 24T800 24T1000 24T1200 24T1400 24T1600 24V48H0z"/></svg><svg viewBox="0 0 1600 48" preserveAspectRatio="none"><path d="M0 24Q100 48 200 24T400 24T600 24T800 24T1000 24T1200 24T1400 24T1600 24V48H0z"/></svg></div>
+<ul aria-label="Próximos siete días; del 1 al 3 de enero es probable que llegue"><li class="now"><span>mar</span><b>29</b></li><li class=""><span>mié</span><b>30</b></li><li class=""><span>jue</span><b>31</b></li><li class="r"><span>vie</span><b>1</b></li><li class="r x"><span>sáb</span><b>2</b></li><li class="r"><span>dom</span><b>3</b></li><li class=""><span>lun</span><b>4</b></li></ul><button class="row"><span><b>¿Cómo te sientes hoy?</b><br><span class="mut">Síntomas, ánimo y notas</span></span><span style="flex:0;font-size:24px" aria-hidden="true">＋</span></button><button class="cta" style="margin-top:auto">Me llegó hoy</button></main><nav aria-label="Principal"><button aria-current="page" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Hoy</button><button ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendario</button><button ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V12M10 19V5M16 19v-9M21 19H3"/></svg>Patrones</button><button ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg>Ajustes</button></nav><dialog id="pd" aria-labelledby="pt"><h2 id="pt">Colores</h2><p class="mut">Elige el que más te guste. Puedes cambiarlo cuando quieras.</p><div class="sw" id="sw"></div><button class="cta" id="pc">Listo</button></dialog><script>const T={"Cielo": {"bg": "#F0F7FD", "sf": "#FFFFFF", "ink": "#1D3247", "mut": "#4E647A", "soft": "#D8E9F8", "main": "#A6CDF0", "deep": "#2C6596", "per": "#F3A9A6", "on": "#14283B"}, "Lavanda": {"bg": "#F6F3FD", "sf": "#FFFFFF", "ink": "#2E2747", "mut": "#635B7E", "soft": "#E5DEF8", "main": "#C6B8F0", "deep": "#654FA6", "per": "#F2A5BC", "on": "#251D40"}, "Durazno": {"bg": "#FFF6F0", "sf": "#FFFFFF", "ink": "#432C22", "mut": "#7A5C4F", "soft": "#FCE2D3", "main": "#F8C2A4", "deep": "#A34F27", "per": "#EE9A9A", "on": "#3A2218"}, "Menta": {"bg": "#F0FAF6", "sf": "#FFFFFF", "ink": "#1C3A31", "mut": "#4C6A60", "soft": "#D3EFE4", "main": "#A3DBC6", "deep": "#226E56", "per": "#F2ABA0", "on": "#132E26"}, "Rosa": {"bg": "#FEF4F7", "sf": "#FFFFFF", "ink": "#452431", "mut": "#7B5665", "soft": "#FADDE6", "main": "#F4B6C9", "deep": "#A3416A", "per": "#E98A9C", "on": "#3B1B28"}, "Noche": {"bg": "#121C28", "sf": "#1C2938", "ink": "#EAF2FA", "mut": "#A9BBCD", "soft": "#28405A", "main": "#8FBCE6", "deep": "#A9D0F3", "per": "#F0A09D", "on": "#0E1C2A"}};const sw=document.getElementById('sw'),pd=document.getElementById('pd');
+function set(n){for(const k in T[n])document.documentElement.style.setProperty('--'+k,T[n][k]);document.querySelectorAll('.pn').forEach(e=>e.textContent=n);[...sw.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===n))}
+for(const n in T){const t=T[n],b=document.createElement('button');b.dataset.n=n;b.style.background=t.bg;b.style.color=t.ink;b.innerHTML='<i aria-hidden="true"><b style="background:'+t.main+'"></b><b style="background:'+t.soft+'"></b><b style="background:'+t.per+'"></b></i>'+n;b.onclick=()=>set(n);sw.append(b)}
+document.getElementById('po').onclick=()=>pd.showModal();document.getElementById('pc').onclick=()=>pd.close();set('Cielo');</script></body></html>

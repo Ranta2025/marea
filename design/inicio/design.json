@@ -1,0 +1,34 @@
+{
+  "title": "Marea: inicio",
+  "brief": "Pantalla de inicio cómoda, moderna y en pasteles para seguir el ciclo, con varias paletas",
+  "artboards": [
+    {
+      "file": "01-orilla.html",
+      "title": "Orilla",
+      "tradeoff": "La más propia y rápida de leer; muestra solo la semana, no el ciclo entero",
+      "width": 412,
+      "height": 915
+    },
+    {
+      "file": "02-circulo.html",
+      "title": "Círculo",
+      "tradeoff": "Se ve el ciclo completo de un vistazo; se parece más a otras apps",
+      "width": 412,
+      "height": 915
+    },
+    {
+      "file": "03-calendario.html",
+      "title": "Calendario primero",
+      "tradeoff": "Fechas exactas a mano; más densa y menos discreta",
+      "width": 412,
+      "height": 990
+    },
+    {
+      "file": "04-registro.html",
+      "title": "Registro del día",
+      "tradeoff": "Común a las tres; todo en una pantalla y sin escribir",
+      "width": 412,
+      "height": 915
+    }
+  ]
+}
