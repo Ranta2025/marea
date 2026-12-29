@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A low wave whose bottom corners follow the ones of the background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="70dp"
+    android:viewportWidth="140"
+    android:viewportHeight="70">
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,58 C22,50 44,50 70,57 C96,64 118,62 140,54 L140,56 C140,64 132,70 122,70 L18,70 C8,70 0,66 0,60 Z" />
+</vector>

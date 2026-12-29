@@ -37,6 +37,17 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "marea/widget")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "update" -> {
+                        CycleWidget.save(this, call.arguments<Map<String, Any?>>()!!)
+                        result.success(null)
+                    }
+                    "add" -> result.success(CycleWidget.add(this))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(messenger, "marea/phone")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

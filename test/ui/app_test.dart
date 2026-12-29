@@ -7,6 +7,7 @@ import 'package:marea/domain/day.dart';
 import 'package:marea/domain/journal.dart' hide Flow;
 import 'package:marea/domain/medicine.dart';
 import 'package:marea/domain/reminders.dart';
+import 'package:marea/services/home_widget.dart';
 import 'package:marea/services/notifications.dart';
 import 'package:marea/services/updater.dart';
 import 'package:marea/state/app_model.dart';
@@ -53,6 +54,16 @@ class FakeScheduler implements ReminderScheduler {
   Future<void> remove(Obstacle obstacle) async => removed.add(obstacle);
 }
 
+class FakeWidget implements HomeWidget {
+  Journal? shown;
+  bool added = true;
+
+  @override
+  Future<void> update(Journal journal, DateTime today) async => shown = journal;
+  @override
+  Future<bool> add() async => added;
+}
+
 class FakeUpdater implements Updater {
   @override
   Future<AppVersion> currentVersion() async =>
@@ -84,10 +95,12 @@ void main() {
   late FakeStore store;
   late FakeScheduler scheduler;
   late AppModel model;
+  late FakeWidget homeWidget;
 
   setUp(() {
     store = FakeStore();
     scheduler = FakeScheduler();
+    homeWidget = FakeWidget();
   });
 
   Future<void> open(
@@ -105,6 +118,7 @@ void main() {
     model = AppModel(
       store: store,
       scheduler: scheduler,
+      homeWidget: homeWidget,
       journal: journal,
       clock: () => now,
     );
@@ -407,6 +421,16 @@ void main() {
       await tap(tester, 'A una hora fija');
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('the home screen widget follows every change', (tester) async {
+    await open(tester, regular);
+    await tap(tester, 'Me llegó hoy');
+    expect(homeWidget.shown!.periods.last.start, today);
+    await settings(tester);
+    homeWidget.added = false;
+    await tap(tester, 'Agregar a la pantalla de inicio');
+    expect(find.textContaining('toca Widgets y busca Marea'), findsOneWidget);
   });
 
   testWidgets('erasing asks first and forgets everything', (tester) async {

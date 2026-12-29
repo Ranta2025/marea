@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'data/dose_inbox.dart';
 import 'data/journal_store.dart';
+import 'services/home_widget.dart';
 import 'services/notifications.dart';
 import 'services/updater.dart';
 import 'state/app_model.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
     store: store,
     scheduler: LocalReminderScheduler(inbox),
     inbox: inbox,
+    homeWidget: AndroidHomeWidget(),
     journal: loaded.journal,
     damaged: loaded.damaged,
   );

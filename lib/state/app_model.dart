@@ -6,6 +6,7 @@ import '../domain/cycle_status.dart';
 import '../domain/day.dart';
 import '../domain/journal.dart';
 import '../domain/reminders.dart';
+import '../services/home_widget.dart';
 import '../services/notifications.dart';
 
 /// The journal on screen. Every change is saved and plans the reminders again.
@@ -14,6 +15,7 @@ class AppModel extends ChangeNotifier {
     required this.store,
     required this.scheduler,
     this.inbox,
+    this.homeWidget,
     this._journal = const Journal(),
     this.damaged = false,
     DateTime Function()? clock,
@@ -24,6 +26,7 @@ class AppModel extends ChangeNotifier {
 
   /// Doses ticked from notifications. Null where there are none.
   final DoseInbox? inbox;
+  final HomeWidget? homeWidget;
 
   /// The saved file could not be read when the app opened.
   final bool damaged;
@@ -59,7 +62,9 @@ class AppModel extends ChangeNotifier {
   Future<void> updateSettings(Settings settings) =>
       update(_journal.copyWith(settings: settings));
 
+  /// Brings up to date what lives outside the app: reminders and widget.
   Future<void> planAgain() async {
+    await _showOnHome();
     try {
       await scheduler.replaceAll(planReminders(_journal, _clock()));
     } catch (error) {
@@ -72,6 +77,14 @@ class AppModel extends ChangeNotifier {
   Future<void> erase() async {
     await store.erase();
     await update(const Journal());
+  }
+
+  Future<void> _showOnHome() async {
+    try {
+      await homeWidget?.update(_journal, today);
+    } catch (error) {
+      debugPrint('The widget was not updated: $error');
+    }
   }
 
   /// Ticks or unticks a dose, and takes its reminder off the screen.

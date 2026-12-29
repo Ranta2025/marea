@@ -50,7 +50,15 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [
-          _section('Colores', const [PaletteChoices()]),
+          _section('Apariencia', [
+            const PaletteChoices(),
+            const SizedBox(height: 8),
+            _link(
+              'Agregar a la pantalla de inicio',
+              'Un cuadro con los días que faltan, sin abrir la app',
+              () => _addWidget(context),
+            ),
+          ]),
           _section('Avisos', [
             toggle(
               'Avisarme',
@@ -141,6 +149,20 @@ class SettingsPage extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  static Future<void> _addWidget(BuildContext context) async {
+    var asked = false;
+    try {
+      asked = await AppScope.of(context).homeWidget?.add() ?? false;
+    } catch (error) {
+      debugPrint('The widget could not be offered: $error');
+    }
+    if (asked || !context.mounted) return;
+    _say(
+      context,
+      'Mantén el dedo en la pantalla de inicio, toca Widgets y busca Marea.',
+    );
   }
 
   static Future<void> _setNotify(BuildContext context, bool on) async {

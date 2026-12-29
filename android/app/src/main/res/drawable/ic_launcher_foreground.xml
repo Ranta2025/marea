@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Moon over two waves; the source is assets/icon/icon.svg. -->
+<!-- The cycle as a ring, the day as a dot and the tide inside. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M51,41a11,11 0,1 0,22,0a11,11 0,1 0,-22,0Z" />
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M35.80,54.00a18.2,18.2 0 1 0 36.4,0a18.2,18.2 0 1 0 -36.4,0Z" />
     <path
-        android:fillColor="#A6CDF0"
-        android:pathData="M0,66C12,58 24,58 36,64C48,70 60,71 72,65C84,59 96,59 108,64L108,108L0,108Z" />
+        android:fillColor="#7DB4E4"
+        android:pathData="M35.94,51.72L38.52,52.81L41.10,53.95L43.68,54.90L46.26,55.48L48.84,55.58L51.41,55.17L53.99,54.34L56.57,53.25L59.15,52.12L61.73,51.15L64.31,50.54L66.88,50.42L69.46,50.79L72.04,51.60A18.2,18.2 0 1 1 35.94,51.72Z" />
     <path
-        android:fillColor="#2C6596"
-        android:pathData="M0,77C14,83 28,83 42,76C56,69 70,69 84,76C94,81 102,81 108,78L108,108L0,108Z" />
+        android:fillColor="#3F7FB8"
+        android:pathData="M36.07,57.15L38.63,56.01L41.19,54.97L43.75,54.22L46.30,53.90L48.86,54.09L51.42,54.74L53.98,55.72L56.53,56.86L59.09,57.92L61.65,58.72L64.21,59.08L66.76,58.96L69.32,58.36L71.88,57.40A18.2,18.2 0 0 1 36.07,57.15Z" />
+    <path
+        android:pathData="M77.81,44.86 A25.5,25.5 0 1 1 63.14,30.19"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+    <path
+        android:fillColor="#F27C7C"
+        android:pathData="M65.83,35.97a6.2,6.2 0 1 0 12.4,0a6.2,6.2 0 1 0 -12.4,0Z" />
 </vector>
