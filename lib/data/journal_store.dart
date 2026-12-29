@@ -3,7 +3,7 @@ import 'dart:io';
 
 import '../domain/journal.dart';
 
-/// Keeps the journal in one JSON file of the app's private storage.
+/// Keeps the journal in one JSON file. [directory] holds nothing else.
 class JournalStore {
   JournalStore(this.directory);
 
@@ -35,6 +35,15 @@ class JournalStore {
   /// Saves one at a time, in order. A cut halfway leaves the old file whole.
   Future<void> save(Journal journal) {
     final done = _pending.then((_) => _write(journal));
+    _pending = done.catchError((_) {});
+    return done;
+  }
+
+  /// Deletes the journal and every copy of it.
+  Future<void> erase() {
+    final done = _pending.then((_) async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
     _pending = done.catchError((_) {});
     return done;
   }

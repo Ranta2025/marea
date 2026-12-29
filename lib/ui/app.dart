@@ -1,0 +1,140 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../state/app_model.dart';
+import '../state/update_controller.dart';
+import 'calendar_page.dart';
+import 'lock_gate.dart';
+import 'onboarding.dart';
+import 'palette.dart';
+import 'patterns_page.dart';
+import 'settings_page.dart';
+import 'today_page.dart';
+
+class MareaApp extends StatelessWidget {
+  const MareaApp({super.key, required this.model, required this.updates});
+
+  final AppModel model;
+  final UpdateController updates;
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+    model: model,
+    child: Builder(
+      builder: (context) {
+        final settings = AppScope.of(context).settings;
+        final palette = Palette.byId(settings.palette);
+        return MaterialApp(
+          title: 'Marea',
+          debugShowCheckedModeBanner: false,
+          theme: palette.theme,
+          locale: const Locale('es'),
+          supportedLocales: const [Locale('es')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: palette.dark
+                  ? Brightness.light
+                  : Brightness.dark,
+              systemNavigationBarColor: palette.surface,
+              systemNavigationBarIconBrightness: palette.dark
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+            child: LockGate(child: child!),
+          ),
+          home: settings.onboarded
+              ? Shell(updates: updates)
+              : const Onboarding(),
+        );
+      },
+    ),
+  );
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key, required this.updates});
+
+  final UpdateController updates;
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  static const _settings = 3;
+  int _page = 0;
+
+  void _open(int page) {
+    setState(() => _page = page);
+    final updates = widget.updates;
+    if (page != _settings) return;
+    updates.loadInstalled();
+    // The only thing that uses the internet, and only when she comes here.
+    if (updates.available == null) updates.check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _open(0);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: switch (_page) {
+            0 => const TodayPage(),
+            1 => const CalendarPage(),
+            2 => const PatternsPage(),
+            _ => SettingsPage(updates: widget.updates),
+          },
+        ),
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: colors.surface,
+            indicatorColor: colors.soft,
+            surfaceTintColor: Colors.transparent,
+            iconTheme: WidgetStateProperty.resolveWith(
+              (s) => IconThemeData(
+                color: s.contains(WidgetState.selected)
+                    ? colors.deep
+                    : colors.muted,
+              ),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (s) => TextStyle(
+                fontSize: 13,
+                color: s.contains(WidgetState.selected)
+                    ? colors.deep
+                    : colors.muted,
+                fontWeight: s.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w400,
+              ),
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: _page,
+            onDestinationSelected: _open,
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.waves), label: 'Hoy'),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_today_outlined),
+                label: 'Calendario',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart),
+                label: 'Patrones',
+              ),
+              NavigationDestination(icon: Icon(Icons.tune), label: 'Ajustes'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
