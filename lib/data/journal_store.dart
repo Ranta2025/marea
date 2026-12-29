@@ -1,0 +1,48 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../domain/journal.dart';
+
+/// Keeps the journal in one JSON file of the app's private storage.
+class JournalStore {
+  JournalStore(this.directory);
+
+  final Directory directory;
+  Future<void> _pending = Future.value();
+
+  File get _file => File('${directory.path}/journal.json');
+  File get _previous => File('${directory.path}/journal.previous.json');
+  File get _next => File('${directory.path}/journal.next.json');
+
+  /// The saved journal, or the previous copy when the last one is damaged.
+  /// [damaged] says that something could not be read; those files are kept.
+  Future<({Journal journal, bool damaged})> load() async {
+    var damaged = false;
+    for (final file in [_file, _previous]) {
+      if (!await file.exists()) continue;
+      try {
+        final journal = Journal.fromJson(jsonDecode(await file.readAsString()));
+        return (journal: journal, damaged: damaged);
+      } on FormatException {
+        damaged = true;
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        await file.rename('${file.path}.damaged-$stamp');
+      }
+    }
+    return (journal: const Journal(), damaged: damaged);
+  }
+
+  /// Saves one at a time, in order. A cut halfway leaves the old file whole.
+  Future<void> save(Journal journal) {
+    final done = _pending.then((_) => _write(journal));
+    _pending = done.catchError((_) {});
+    return done;
+  }
+
+  Future<void> _write(Journal journal) async {
+    await directory.create(recursive: true);
+    await _next.writeAsString(jsonEncode(journal.toJson()), flush: true);
+    if (await _file.exists()) await _file.rename(_previous.path);
+    await _next.rename(_file.path);
+  }
+}
