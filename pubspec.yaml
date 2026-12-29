@@ -18,6 +18,7 @@ dependencies:
   flutter_timezone: ^5.1.1
   material_ui: ^1.1.0
   path_provider: ^2.1.7
+  pdf: ^3.14.0
   timezone: ^0.11.2
 
 dev_dependencies:

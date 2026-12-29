@@ -7,6 +7,7 @@ import '../domain/patterns.dart';
 import '../state/app_model.dart';
 import 'common.dart';
 import 'palette.dart';
+import 'report_sheet.dart';
 
 class PatternsPage extends StatelessWidget {
   const PatternsPage({super.key});
@@ -100,6 +101,11 @@ class PatternsPage extends StatelessWidget {
                           ],
                         ),
                       ),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () => showReportSheet(context),
+                      child: const Text('Resumen para tu médico'),
+                    ),
                   ],
                 ),
         ),
