@@ -3,7 +3,8 @@ import 'dart:io';
 
 import '../domain/journal.dart';
 
-/// Keeps the journal in one JSON file. [directory] holds nothing else.
+/// Keeps the journal in one JSON file. [directory] only holds
+/// what she recorded, so erasing it erases everything.
 class JournalStore {
   JournalStore(this.directory);
 

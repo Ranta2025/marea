@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:marea/data/journal_store.dart';
 import 'package:marea/domain/day.dart';
 import 'package:marea/domain/journal.dart' hide Flow;
+import 'package:marea/domain/medicine.dart';
 import 'package:marea/domain/reminders.dart';
 import 'package:marea/services/notifications.dart';
 import 'package:marea/services/updater.dart';
@@ -38,6 +39,17 @@ class FakeScheduler implements ReminderScheduler {
   @override
   Future<void> replaceAll(List<Reminder> reminders) async =>
       planned = reminders;
+
+  final dismissed = <int>[];
+  Set<Obstacle> found = {};
+  final removed = <Obstacle>[];
+
+  @override
+  Future<void> dismiss(int id) async => dismissed.add(id);
+  @override
+  Future<Set<Obstacle>> obstacles() async => found;
+  @override
+  Future<void> remove(Obstacle obstacle) async => removed.add(obstacle);
 }
 
 class FakeUpdater implements Updater {
@@ -243,6 +255,89 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.text('2 días'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  group('medicines', () {
+    final amoxicillin = Medicine(
+      id: 1,
+      name: 'Amoxicilina',
+      amount: '1 cápsula',
+      everyHours: 8,
+      start: DateTime(2026, 12, 29, 8),
+      days: 7,
+    );
+
+    testWidgets('a treatment every 8 hours is added and planned', (
+      tester,
+    ) async {
+      await open(tester, regular);
+      await tap(tester, 'Pastillas');
+      await tap(tester, 'Agregar');
+      await tap(tester, 'Guardar');
+      expect(find.text('Escribe cómo se llama.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Amoxicilina');
+      await tap(tester, 'Cada ciertas horas');
+      await tap(tester, '8 h');
+      await tap(tester, 'Dura unos días');
+      await tap(tester, 'Guardar');
+      final saved = store.saved!.medicines.single;
+      expect(saved.schedule, 'Cada 8 horas, durante 7 días');
+      expect(saved.start, DateTime(2026, 12, 29, 13));
+      expect(saved.showName, isFalse);
+      expect(scheduler.planned.where((r) => r.dose != null), hasLength(21));
+      expect(find.text('Próxima: hoy, 1:00 p. m.'), findsOneWidget);
+    });
+
+    testWidgets('a dose is ticked from home and its reminder goes', (
+      tester,
+    ) async {
+      await open(tester, regular.withMedicine(amoxicillin));
+      expect(find.text('8:00 a. m. · Sin marcar'), findsOneWidget);
+      await tester.ensureVisible(find.byType(Checkbox).first);
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+      final at = DateTime(2026, 12, 29, 8);
+      expect(store.saved!.isTaken(1, at), isTrue);
+      expect(scheduler.dismissed, [doseReminderId(1, at)]);
+      expect(find.text('8:00 a. m. · Sin marcar'), findsNothing);
+    });
+
+    testWidgets('it can be changed, deleted and brought back', (tester) async {
+      await open(tester, regular.withMedicine(amoxicillin));
+      await tap(tester, 'Pastillas');
+      await tap(tester, 'Amoxicilina');
+      await tap(tester, '12 h');
+      await tap(tester, 'Guardar');
+      expect(store.saved!.medicines.single.everyHours, 12);
+      expect(store.saved!.medicines.single.start, amoxicillin.start);
+      await tap(tester, 'Amoxicilina');
+      await tap(tester, 'Borrar');
+      expect(store.saved!.medicines, isEmpty);
+      await tap(tester, 'Deshacer');
+      expect(store.saved!.medicines, hasLength(1));
+    });
+
+    testWidgets('says what would delay the reminders', (tester) async {
+      scheduler.found = {Obstacle.battery};
+      await open(tester, regular.withMedicine(amoxicillin));
+      await tap(tester, 'Pastillas');
+      await tap(tester, 'Permitir');
+      expect(scheduler.removed, [Obstacle.battery]);
+    });
+
+    testWidgets('the form fits a small phone with large text', (tester) async {
+      await open(
+        tester,
+        regular.withMedicine(amoxicillin),
+        textScale: 1.8,
+        size: const Size(320, 600),
+      );
+      await tap(tester, 'Pastillas');
+      await tap(tester, 'Amoxicilina');
+      await tap(tester, 'A una hora fija');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('erasing asks first and forgets everything', (tester) async {
@@ -261,7 +356,13 @@ void main() {
   testWidgets('every page fits a small phone with large text', (tester) async {
     for (final journal in [regular, const Journal(settings: ready)]) {
       await open(tester, journal, textScale: 1.8, size: const Size(320, 600));
-      for (final page in ['Calendario', 'Patrones', 'Ajustes', 'Hoy']) {
+      for (final page in [
+        'Calendario',
+        'Pastillas',
+        'Patrones',
+        'Ajustes',
+        'Hoy',
+      ]) {
         await tester.tap(find.text(page).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: page);

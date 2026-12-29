@@ -186,11 +186,12 @@ class _MonthGridState extends State<MonthGrid> {
   }
 }
 
-/// Asks for a day up to [today]. Null when she closes it.
+/// Asks for a day up to [last], or to [today]. Null when she closes it.
 Future<DateTime?> pickDay(
   BuildContext context, {
   required String title,
   required DateTime today,
+  DateTime? last,
   Set<DayMark> Function(DateTime)? marksOf,
   DateTime? initial,
 }) => showModalBottomSheet<DateTime>(
@@ -211,7 +212,7 @@ Future<DateTime?> pickDay(
           MonthGrid(
             today: today,
             initial: initial,
-            last: today,
+            last: last ?? today,
             marksOf: marksOf ?? (_) => const {},
             onTap: (day) => Navigator.pop(context, day),
           ),

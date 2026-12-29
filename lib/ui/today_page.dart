@@ -6,6 +6,7 @@ import '../domain/journal.dart';
 import '../state/app_model.dart';
 import 'common.dart';
 import 'log_page.dart';
+import 'medicines_page.dart';
 import 'month_grid.dart';
 import 'palette.dart';
 import 'palette_picker.dart';
@@ -55,6 +56,7 @@ class TodayPage extends StatelessWidget {
                           _Week(status),
                           const SizedBox(height: 14),
                           _LogRow(model.today),
+                          const _Doses(),
                         ],
                       ),
                     ),
@@ -346,6 +348,31 @@ class _LogRow extends StatelessWidget {
           const SizedBox(width: 12),
           Icon(entry == null ? Icons.add : Icons.edit_outlined),
         ],
+      ),
+    );
+  }
+}
+
+/// The doses of today that are late or come next. Nothing without medicines.
+class _Doses extends StatelessWidget {
+  const _Doses();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final waiting = [
+      for (final d in dosesOfDay(model))
+        if (!d.taken) d,
+    ];
+    if (waiting.isEmpty) return const SizedBox.shrink();
+    final late = waiting.where((d) => d.at.isBefore(model.now)).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Panel(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [for (final d in waiting.take(late + 1)) DoseTile(d)],
+        ),
       ),
     );
   }

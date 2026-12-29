@@ -147,35 +147,6 @@ class _LogPageState extends State<LogPage> {
     ),
   );
 
-  Widget _chip(String label, bool selected, VoidCallback change) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? colors.main : colors.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? colors.deep : colors.soft,
-            width: 1.5,
-          ),
-        ),
-        child: InkWell(
-          onTap: () => setState(change),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 16,
-                color: selected ? colors.onMain : colors.ink,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _chip(String label, bool selected, VoidCallback change) =>
+      ChoicePill(label, selected: selected, onTap: () => setState(change));
 }

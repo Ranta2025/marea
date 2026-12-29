@@ -5,6 +5,7 @@ import '../state/app_model.dart';
 import '../state/update_controller.dart';
 import 'calendar_page.dart';
 import 'onboarding.dart';
+import 'medicines_page.dart';
 import 'palette.dart';
 import 'patterns_page.dart';
 import 'settings_page.dart';
@@ -82,7 +83,7 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  static const _settings = 3;
+  static const _settings = 4;
   int _page = 0;
 
   void _open(int page) {
@@ -108,7 +109,8 @@ class _ShellState extends State<Shell> {
           child: switch (_page) {
             0 => const TodayPage(),
             1 => const CalendarPage(),
-            2 => const PatternsPage(),
+            2 => const MedicinesPage(),
+            3 => const PatternsPage(),
             _ => SettingsPage(updates: widget.updates),
           },
         ),
@@ -144,6 +146,10 @@ class _ShellState extends State<Shell> {
               NavigationDestination(
                 icon: Icon(Icons.calendar_today_outlined),
                 label: 'Calendario',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.medication_outlined),
+                label: 'Pastillas',
               ),
               NavigationDestination(
                 icon: Icon(Icons.bar_chart),

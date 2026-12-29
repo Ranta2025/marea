@@ -1,8 +1,10 @@
 package com.ranta2025.marea
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -11,7 +13,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-/** The only activity. Bridges the in-app updater (lib/services/updater.dart). */
+/**
+ * The only activity. Bridges the in-app updater (lib/services/updater.dart) and
+ * the phone settings that reminders depend on (lib/services/notifications.dart).
+ */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,7 +37,47 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "marea/phone")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "neverSleeps" -> result.success(
+                        getSystemService(PowerManager::class.java)
+                            .isIgnoringBatteryOptimizations(packageName)
+                    )
+                    "askNeverSleep" -> result.success(
+                        open(
+                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                .setData(Uri.parse("package:$packageName"))
+                        )
+                    )
+                    "openNotificationSettings" -> result.success(
+                        open(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            } else {
+                                appDetails()
+                            }
+                        )
+                    )
+                    else -> result.notImplemented()
+                }
+            }
     }
+
+    private fun appDetails() =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.parse("package:$packageName"))
+
+    /** Some phones lack a screen; the details of the app are always there. */
+    private fun open(intent: Intent): Boolean =
+        try {
+            startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            startActivity(appDetails())
+            false
+        }
 
     private fun appVersion(): Map<String, Any> {
         val info = packageManager.getPackageInfo(packageName, 0)

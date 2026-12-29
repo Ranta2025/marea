@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../data/dose_inbox.dart';
 import '../data/journal_store.dart';
 import '../domain/cycle_status.dart';
 import '../domain/day.dart';
@@ -12,6 +13,7 @@ class AppModel extends ChangeNotifier {
   AppModel({
     required this.store,
     required this.scheduler,
+    this.inbox,
     this._journal = const Journal(),
     this.damaged = false,
     DateTime Function()? clock,
@@ -19,6 +21,9 @@ class AppModel extends ChangeNotifier {
 
   final JournalStore store;
   final ReminderScheduler scheduler;
+
+  /// Doses ticked from notifications. Null where there are none.
+  final DoseInbox? inbox;
 
   /// The saved file could not be read when the app opened.
   final bool damaged;
@@ -28,6 +33,7 @@ class AppModel extends ChangeNotifier {
 
   Journal get journal => _journal;
   Settings get settings => _journal.settings;
+  DateTime get now => _clock();
   DateTime get today => dayOf(_clock());
   CycleStatus get status => CycleStatus.of(_journal, today);
 
@@ -68,8 +74,46 @@ class AppModel extends ChangeNotifier {
     await update(const Journal());
   }
 
-  /// The app came back: the day may have changed.
-  void refresh() => notifyListeners();
+  /// Ticks or unticks a dose, and takes its reminder off the screen.
+  Future<void> setDose(int medicine, DateTime at, {required bool taken}) async {
+    await update(_journal.withDose(medicine, at, taken: taken));
+    if (!taken) return;
+    try {
+      await scheduler.dismiss(doseReminderId(medicine, at));
+    } catch (error) {
+      debugPrint('The reminder is still showing: $error');
+    }
+  }
+
+  /// Ticks the doses she marked from their notifications.
+  Future<void> readInbox() async {
+    try {
+      await inbox?.take((doses) async {
+        final known = {for (final m in _journal.medicines) m.id};
+        await update(
+          doses
+              .where((d) => known.contains(d.medicine))
+              .fold(
+                _journal,
+                (j, d) => j.withDose(d.medicine, d.at, taken: true),
+              ),
+        );
+        if (_saveFailed) throw StateError('The doses were not saved');
+      });
+    } catch (error) {
+      debugPrint('Ticked doses will be read again later: $error');
+    }
+  }
+
+  /// The app came back: the day may have changed, and doses may be waiting.
+  Future<void> refresh() async {
+    notifyListeners();
+    await readInbox();
+    await planAgain();
+    // A button pressed over the open app is written just after it comes back.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await readInbox();
+  }
 }
 
 class AppScope extends InheritedNotifier<AppModel> {
