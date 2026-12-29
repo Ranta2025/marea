@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -57,31 +58,40 @@ class LocalReminderScheduler implements ReminderScheduler {
     await _ensureReady();
     await _plugin.cancelAll();
     for (final reminder in reminders) {
-      final at = reminder.at;
-      await _plugin.zonedSchedule(
-        id: reminder.id,
-        title: 'Marea',
-        body: reminder.body,
-        scheduledDate: tz.TZDateTime(
-          tz.local,
-          at.year,
-          at.month,
-          at.day,
-          at.hour,
-        ),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'reminders',
-            'Recordatorios',
-            channelDescription: 'Avisos antes de la próxima fecha',
-            importance: Importance.high,
-            priority: Priority.high,
-            visibility: NotificationVisibility.private,
-          ),
-        ),
-        // Minutes don't matter here, and exact alarms need a permission.
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      try {
+        await _schedule(reminder);
+      } catch (error) {
+        // One that fails must not take the others with it.
+        debugPrint('Reminder ${reminder.id} was not scheduled: $error');
+      }
     }
+  }
+
+  Future<void> _schedule(Reminder reminder) {
+    final at = reminder.at;
+    return _plugin.zonedSchedule(
+      id: reminder.id,
+      title: 'Marea',
+      body: reminder.body,
+      scheduledDate: tz.TZDateTime(
+        tz.local,
+        at.year,
+        at.month,
+        at.day,
+        at.hour,
+      ),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'reminders',
+          'Recordatorios',
+          channelDescription: 'Avisos antes de la próxima fecha',
+          importance: Importance.high,
+          priority: Priority.high,
+          visibility: NotificationVisibility.private,
+        ),
+      ),
+      // Minutes don't matter here, and exact alarms need a permission.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 }

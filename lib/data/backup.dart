@@ -20,23 +20,27 @@ const minPassphrase = 6;
 const _memory = 19456, _iterations = 2;
 
 /// Encrypts the journal with [passphrase] (Argon2id and AES-256-GCM).
-Future<String> encryptBackup(Journal journal, String passphrase) =>
-    Isolate.run(() async {
-      final random = Random.secure();
-      final salt = [for (var i = 0; i < 16; i++) random.nextInt(256)];
-      final cipher = AesGcm.with256bits();
-      final box = await cipher.encrypt(
-        utf8.encode(jsonEncode(journal.toJson())),
-        secretKey: await _derive(passphrase, salt),
-        nonce: cipher.newNonce(),
-      );
-      return jsonEncode({
-        'app': 'marea',
-        'backup': 1,
-        'salt': base64Encode(salt),
-        'data': base64Encode(box.concatenation()),
-      });
+Future<String> encryptBackup(Journal journal, String passphrase) async {
+  if (passphrase.length < minPassphrase) {
+    throw const BackupException('Usa al menos $minPassphrase caracteres.');
+  }
+  return Isolate.run(() async {
+    final random = Random.secure();
+    final salt = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+    final cipher = AesGcm.with256bits();
+    final box = await cipher.encrypt(
+      utf8.encode(jsonEncode(journal.toJson())),
+      secretKey: await _derive(passphrase, salt),
+      nonce: cipher.newNonce(),
+    );
+    return jsonEncode({
+      'app': 'marea',
+      'backup': 1,
+      'salt': base64Encode(salt),
+      'data': base64Encode(box.concatenation()),
     });
+  });
+}
 
 /// Throws [BackupException] with a message for her when it cannot be read.
 Future<Journal> decryptBackup(String source, String passphrase) =>

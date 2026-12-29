@@ -57,7 +57,9 @@ class UpdateInfo {
       throw const FormatException('versionName');
     }
     if (code is! int || code < 1) throw const FormatException('versionCode');
-    if (url is! String || !url.startsWith(_allowedApkPrefix)) {
+    // Checked once parsed: ".." segments could lead to another repository.
+    if (url is! String ||
+        !'${Uri.tryParse(url)}'.startsWith(_allowedApkPrefix)) {
       throw const FormatException('apkUrl');
     }
     if (hash is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
@@ -155,7 +157,7 @@ Future<void> downloadVerified(
             range.start != offset ||
             (response.contentLength > 0 &&
                 response.contentLength != expectedLength)) {
-          await response.drain<void>();
+          await response.drain<void>().timeout(_idleTimeout);
           await discard(partial);
           throw const UpdateException(
             'La descarga llegó dañada. Inténtalo de nuevo.',
@@ -173,7 +175,7 @@ Future<void> downloadVerified(
         total = response.contentLength;
       } else if (response.statusCode ==
           HttpStatus.requestedRangeNotSatisfiable) {
-        await response.drain<void>();
+        await response.drain<void>().timeout(_idleTimeout);
         await discard(partial);
         if (resumed && !retriedFresh) {
           retriedFresh = true;
@@ -183,7 +185,7 @@ Future<void> downloadVerified(
           'La descarga llegó dañada. Inténtalo de nuevo.',
         );
       } else {
-        await response.drain<void>();
+        await response.drain<void>().timeout(_idleTimeout);
         throw UpdateException(
           'La descarga falló (${response.statusCode}). Inténtalo de nuevo.',
         );

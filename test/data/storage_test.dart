@@ -70,6 +70,13 @@ void main() {
       );
     });
 
+    test('a short passphrase is rejected', () async {
+      await expectLater(
+        encryptBackup(one, '12345'),
+        throwsA(isA<BackupException>()),
+      );
+    });
+
     test('two backups of the same data differ', () async {
       expect(
         await encryptBackup(one, 'mar azul'),

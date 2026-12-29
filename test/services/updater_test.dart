@@ -62,6 +62,9 @@ void main() {
                 'https://evil.example/Ranta2025/marea/releases/download/x.apk',
           }),
           _manifest({
+            'apkUrl': 'https://github.com/Ranta2025/marea/releases/download/../../../../otro/repo/x.apk',
+          }),
+          _manifest({
             'apkUrl': 'https://github.com/otro/repo/releases/download/v1/x.apk',
           }),
         ]) {
