@@ -1,5 +1,6 @@
 import 'day.dart';
 import 'medicine.dart';
+import 'supplies.dart';
 
 enum Flow {
   light('Leve'),
@@ -37,6 +38,14 @@ enum Mood {
   final String label;
 }
 
+enum Intimacy {
+  protected('Con protección'),
+  unprotected('Sin protección');
+
+  const Intimacy(this.label);
+  final String label;
+}
+
 /// Something she tried to record that does not fit. The message is for her.
 class JournalException implements Exception {
   const JournalException(this.message);
@@ -62,21 +71,28 @@ class DayEntry {
     this.symptoms = const {},
     this.moods = const {},
     this.note = '',
+    this.intimacy,
   });
 
   final Flow? flow;
   final Set<Symptom> symptoms;
   final Set<Mood> moods;
   final String note;
+  final Intimacy? intimacy;
 
   bool get isEmpty =>
-      flow == null && symptoms.isEmpty && moods.isEmpty && note.trim().isEmpty;
+      flow == null &&
+      symptoms.isEmpty &&
+      moods.isEmpty &&
+      note.trim().isEmpty &&
+      intimacy == null;
 
   Map<String, Object?> toJson() => {
     if (flow != null) 'flow': flow!.name,
     if (symptoms.isNotEmpty) 'symptoms': [for (final s in symptoms) s.name],
     if (moods.isNotEmpty) 'moods': [for (final m in moods) m.name],
     if (note.trim().isNotEmpty) 'note': note.trim(),
+    if (intimacy != null) 'intimacy': intimacy!.name,
   };
 
   static DayEntry fromJson(Object? json) {
@@ -86,6 +102,7 @@ class DayEntry {
       symptoms: _names(map['symptoms'], Symptom.values.asNameMap()),
       moods: _names(map['moods'], Mood.values.asNameMap()),
       note: map['note'] is String ? map['note']! as String : '',
+      intimacy: Intimacy.values.asNameMap()[map['intimacy']],
     );
   }
 }
@@ -101,6 +118,12 @@ class Settings {
     this.discreet = true,
     this.noticeHour = 9,
     this.palette = 'cielo',
+    this.night = false,
+    this.nightFrom = 20,
+    this.nightTo = 7,
+    this.symptomNotice = false,
+    this.tips = false,
+    this.intimacy = false,
   });
 
   final bool onboarded;
@@ -117,6 +140,26 @@ class Settings {
   final int noticeHour;
   final String palette;
 
+  /// Dark from [nightFrom] to [nightTo], hours of the day.
+  final bool night;
+  final int nightFrom;
+  final int nightTo;
+
+  /// Says the day before that a symptom usually starts.
+  final bool symptomNotice;
+  final bool tips;
+
+  /// Whether the day log asks about sex.
+  final bool intimacy;
+
+  bool isNight(DateTime now) {
+    if (!night) return false;
+    final hour = now.hour;
+    return nightFrom <= nightTo
+        ? hour >= nightFrom && hour < nightTo
+        : hour >= nightFrom || hour < nightTo;
+  }
+
   static const minCycle = 18, maxCycle = 60;
   static const minPeriod = 2, maxPeriod = 10;
 
@@ -130,6 +173,12 @@ class Settings {
     bool? discreet,
     int? noticeHour,
     String? palette,
+    bool? night,
+    int? nightFrom,
+    int? nightTo,
+    bool? symptomNotice,
+    bool? tips,
+    bool? intimacy,
   }) => Settings(
     onboarded: onboarded ?? this.onboarded,
     cycleLength: cycleLength ?? this.cycleLength,
@@ -140,6 +189,12 @@ class Settings {
     discreet: discreet ?? this.discreet,
     noticeHour: noticeHour ?? this.noticeHour,
     palette: palette ?? this.palette,
+    night: night ?? this.night,
+    nightFrom: nightFrom ?? this.nightFrom,
+    nightTo: nightTo ?? this.nightTo,
+    symptomNotice: symptomNotice ?? this.symptomNotice,
+    tips: tips ?? this.tips,
+    intimacy: intimacy ?? this.intimacy,
   );
 
   Map<String, Object?> toJson() => {
@@ -152,6 +207,12 @@ class Settings {
     'discreet': discreet,
     'noticeHour': noticeHour,
     'palette': palette,
+    'night': night,
+    'nightFrom': nightFrom,
+    'nightTo': nightTo,
+    'symptomNotice': symptomNotice,
+    'tips': tips,
+    'intimacy': intimacy,
   };
 
   static Settings fromJson(Object? json) {
@@ -178,6 +239,12 @@ class Settings {
       palette: map['palette'] is String
           ? map['palette']! as String
           : base.palette,
+      night: flag('night', base.night),
+      nightFrom: number('nightFrom', base.nightFrom, 0, 23),
+      nightTo: number('nightTo', base.nightTo, 0, 23),
+      symptomNotice: flag('symptomNotice', base.symptomNotice),
+      tips: flag('tips', base.tips),
+      intimacy: flag('intimacy', base.intimacy),
     );
   }
 }
@@ -191,6 +258,7 @@ class Journal {
     this.confirmedLong = const {},
     this.medicines = const [],
     this.doses = const {},
+    this.supplies,
     this.settings = const Settings(),
   });
 
@@ -212,6 +280,9 @@ class Journal {
 
   /// Doses she ticked, by medicine. Scheduled times, not when she took them.
   final Map<int, Set<DateTime>> doses;
+
+  /// Null while she does not want to count them.
+  final Supplies? supplies;
   final Settings settings;
 
   Iterable<DateTime> get starts => periods.map((p) => p.start);
@@ -229,6 +300,7 @@ class Journal {
     confirmedLong: confirmedLong ?? this.confirmedLong,
     medicines: medicines ?? this.medicines,
     doses: doses ?? this.doses,
+    supplies: supplies,
     settings: settings ?? this.settings,
   );
 
@@ -294,6 +366,17 @@ class Journal {
     }
     return copyWith(entries: next);
   }
+
+  /// [copyWith] cannot say "none", so this one is apart.
+  Journal withSupplies(Supplies? supplies) => Journal(
+    periods: periods,
+    entries: entries,
+    confirmedLong: confirmedLong,
+    medicines: medicines,
+    doses: doses,
+    supplies: supplies,
+    settings: settings,
+  );
 
   int get nextMedicineId =>
       medicines.fold(0, (last, m) => m.id > last ? m.id : last) + 1;
@@ -381,6 +464,7 @@ class Journal {
         for (final MapEntry(key: id, value: taken) in doses.entries)
           '$id': [for (final at in taken) momentText(at)],
       },
+    if (supplies != null) 'supplies': supplies!.toJson(),
     'settings': settings.toJson(),
   };
 
@@ -423,6 +507,7 @@ class Journal {
         ).entries)
           int.parse('$id'): {for (final at in _list(taken)) parseMoment(at)},
       },
+      supplies: Supplies.fromJson(map['supplies']),
       settings: Settings.fromJson(map['settings'] ?? const {}),
     );
   }

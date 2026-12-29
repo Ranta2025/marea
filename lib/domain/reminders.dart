@@ -2,6 +2,7 @@ import 'cycle_status.dart';
 import 'day.dart';
 import 'journal.dart';
 import 'medicine.dart';
+import 'patterns.dart';
 
 /// The picture beside the text.
 enum NoticeArt { cycle, dose }
@@ -40,6 +41,8 @@ class Reminder {
 /// change, so none survives a date that is no longer true.
 List<Reminder> planReminders(Journal journal, DateTime now) => [
   ..._periodReminders(journal, now),
+  ..._symptomReminders(journal, now),
+  ..._supplyReminders(journal, now),
   ..._doseReminders(journal, now),
 ];
 
@@ -111,22 +114,12 @@ List<Reminder> _periodReminders(Journal journal, DateTime now) {
   final prediction = status.prediction;
   if (!settings.notify || prediction == null) return const [];
 
-  // The second text is the discreet one: useful to her, and it tells nothing to
-  // whoever looks at the phone.
   Reminder make(
     int id,
     DateTime day,
     (String, String) open,
     (String, String) quiet,
-  ) {
-    final (title, body) = settings.discreet ? quiet : open;
-    return Reminder(
-      id,
-      DateTime(day.year, day.month, day.day, settings.noticeHour),
-      title,
-      body,
-    );
-  }
+  ) => _reminder(settings, id, day, open, quiet);
 
   final expected = prediction.expected;
   final current = status.current;
@@ -183,4 +176,80 @@ List<Reminder> _periodReminders(Journal journal, DateTime now) {
         ('¿Lo ponemos al día?', 'Queda un dato por anotar. Es un toque.'),
       ),
   ].where((r) => r.at.isAfter(now)).toList();
+}
+
+/// [quiet] is the discreet text: useful to her, and it tells nothing to whoever
+/// looks at the phone.
+Reminder _reminder(
+  Settings settings,
+  int id,
+  DateTime day,
+  (String, String) open,
+  (String, String) quiet,
+) {
+  final (title, body) = settings.discreet ? quiet : open;
+  return Reminder(
+    id,
+    DateTime(day.year, day.month, day.day, settings.noticeHour),
+    title,
+    body,
+  );
+}
+
+/// The day before the symptoms that usually come back.
+List<Reminder> _symptomReminders(Journal journal, DateTime now) {
+  final settings = journal.settings;
+  final status = CycleStatus.of(journal, now);
+  final prediction = status.prediction;
+  if (!settings.notify || !settings.symptomNotice || prediction == null) {
+    return const [];
+  }
+  final byDay = <DateTime, List<String>>{};
+  for (final s in Patterns.of(
+    journal,
+    missed: prediction.possibleMissed,
+  ).symptoms) {
+    final day = prediction.expected.plusDays(s.offset - 1);
+    byDay.putIfAbsent(day, () => []).add(s.symptom.label.toLowerCase());
+  }
+  final days = byDay.keys.toList()..sort();
+  return [
+    for (final (i, day) in days.indexed)
+      _reminder(
+        settings,
+        20 + i,
+        day,
+        (
+          'Mañana conviene ir con calma',
+          'Suele empezarte por estos días: ${byDay[day]!.join(', ')}.',
+        ),
+        (
+          'Mañana conviene ir con calma',
+          'Lo digo por tus notas de otras veces. Toca para verlas.',
+        ),
+      ),
+  ].where((r) => r.at.isAfter(now)).toList();
+}
+
+List<Reminder> _supplyReminders(Journal journal, DateTime now) {
+  final supplies = journal.supplies;
+  if (supplies == null || !journal.settings.notify) return const [];
+  final status = CycleStatus.of(journal, now);
+  final day = supplies.noticeDay(journal, status);
+  if (day == null) return const [];
+  final left = supplies.left(journal, status.today);
+  final reminder = _reminder(
+    journal.settings,
+    40,
+    day,
+    (
+      'Quedan pocas toallas o tampones',
+      'Según tus cuentas te quedan unas $left. Buen momento para comprar.',
+    ),
+    (
+      'Algo para la lista de compras',
+      'Se está acabando algo que usas. Toca para ver cuánto queda.',
+    ),
+  );
+  return [if (reminder.at.isAfter(now)) reminder];
 }

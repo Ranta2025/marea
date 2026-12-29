@@ -15,6 +15,7 @@ class Report {
     required this.periods,
     required this.symptoms,
     required this.medicines,
+    this.intimacy = const [],
   });
 
   final DateTime from;
@@ -28,7 +29,15 @@ class Report {
   final List<(String, String)> symptoms;
   final List<(String, String)> medicines;
 
-  factory Report.of(Journal journal, DateTime now, {bool medicines = true}) {
+  /// Only when she asks for it.
+  final List<(String, String)> intimacy;
+
+  factory Report.of(
+    Journal journal,
+    DateTime now, {
+    bool medicines = true,
+    bool intimacy = false,
+  }) {
     final to = dayOf(now);
     final from = DateTime.utc(to.year - 1, to.month, to.day);
     final status = CycleStatus.of(journal, now);
@@ -106,6 +115,13 @@ class Report {
       symptoms: [
         for (final MapEntry(key: symptom, value: count) in sorted)
           (symptom.label, countDays(count)),
+      ],
+      intimacy: [
+        if (intimacy)
+          for (final day in journal.entries.keys.toList()..sort())
+            if (!day.isBefore(from))
+              if (journal.entries[day]!.intimacy case final kind?)
+                (longDate(day), kind.label),
       ],
       medicines: [
         if (medicines)

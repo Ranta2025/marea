@@ -103,13 +103,15 @@ class _RetryableCheckFailure implements Exception {
 /// server that ignores `Range` restarts cleanly, and an already verified
 /// [target] (for example after granting the install permission) is reused
 /// without downloading again. [onProgress] gets 0..1, or -1 when the total is
-/// unknown.
+/// unknown. Before each retry it waits a little, through [pause]: a phone that
+/// changes network needs a moment.
 Future<void> downloadVerified(
   HttpClient client,
   Uri url,
   File target,
   String expectedSha256, {
   void Function(double progress)? onProgress,
+  Future<void> Function(Duration) pause = Future<void>.delayed,
 }) async {
   final partial = File('${target.path}.part');
 
@@ -206,7 +208,10 @@ Future<void> downloadVerified(
         await sink.close();
       }
       if (total > 0 && received != total) {
-        if (attempt + 1 < _maxAttempts) continue;
+        if (attempt + 1 < _maxAttempts) {
+          await pause(_checkRetryDelays[attempt]);
+          continue;
+        }
         throw const UpdateException(_interruptedMessage);
       }
       if (await _fileSha256Matches(partial, expectedSha256)) {
@@ -227,13 +232,22 @@ Future<void> downloadVerified(
     } on UpdateException {
       rethrow;
     } on SocketException {
-      if (attempt + 1 < _maxAttempts) continue;
+      if (attempt + 1 < _maxAttempts) {
+        await pause(_checkRetryDelays[attempt]);
+        continue;
+      }
       throw const UpdateException(_interruptedMessage);
     } on TimeoutException {
-      if (attempt + 1 < _maxAttempts) continue;
+      if (attempt + 1 < _maxAttempts) {
+        await pause(_checkRetryDelays[attempt]);
+        continue;
+      }
       throw const UpdateException(_interruptedMessage);
     } on HttpException {
-      if (attempt + 1 < _maxAttempts) continue;
+      if (attempt + 1 < _maxAttempts) {
+        await pause(_checkRetryDelays[attempt]);
+        continue;
+      }
       throw const UpdateException(_interruptedMessage);
     } on HandshakeException {
       throw const UpdateException('No se pudo conectar de forma segura.');
@@ -427,6 +441,7 @@ class PlatformUpdater implements Updater {
       apk,
       info.sha256,
       onProgress: onProgress,
+      pause: _retryPause,
     );
     final started = await _channel.invokeMethod<String>('installApk', {
       'path': apk.path,

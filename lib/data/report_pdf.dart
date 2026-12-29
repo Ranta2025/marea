@@ -95,6 +95,10 @@ Future<Uint8List> reportPdf(Report report) {
           title('Síntomas'),
           table(['Síntoma', 'Días en que lo anotó'], pairs(report.symptoms)),
         ],
+        if (report.intimacy.isNotEmpty) ...[
+          title('Relaciones'),
+          table(['Día', 'Protección'], pairs(report.intimacy)),
+        ],
         if (report.medicines.isNotEmpty) ...[
           title('Medicamentos actuales'),
           table(['Nombre', 'Cómo lo toma'], pairs(report.medicines)),
