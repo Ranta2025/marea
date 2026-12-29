@@ -45,8 +45,11 @@ class PatternsPage extends StatelessWidget {
                           if (cycles.length > 1)
                             _fact(context, 'Del más corto al más largo', () {
                               final all = cycles.map((c) => c.length);
-                              return 'de ${all.reduce(min)} a '
-                                  '${countDays(all.reduce(max))}';
+                              final low = all.reduce(min);
+                              final high = all.reduce(max);
+                              return low == high
+                                  ? 'siempre ${countDays(low)}'
+                                  : 'de $low a ${countDays(high)}';
                             }()),
                           if (patterns.averagePeriod case final length?)
                             _fact(
@@ -115,9 +118,10 @@ class PatternsPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
-            Expanded(child: Muted(label)),
+            Expanded(flex: 3, child: Muted(label)),
             const SizedBox(width: 12),
-            Flexible(
+            Expanded(
+              flex: 2,
               child: Text(
                 value,
                 textAlign: TextAlign.end,
