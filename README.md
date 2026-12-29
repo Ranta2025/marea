@@ -11,6 +11,7 @@ App de Android para seguir el ciclo menstrual. Todo lo anotado se queda en el te
 - **Widget** con los días que faltan, la fecha, el rango y la próxima pastilla.
 - **Resumen en PDF** para la consulta médica, sin el ánimo ni las notas.
 - **Seis paletas**: Cielo, Lavanda, Durazno, Menta, Rosa y Noche.
+- **Opcional**, y apagado al empezar: colores oscuros con horario propio, aviso de los síntomas que se repiten, cuenta de toallas y tampones, consejos con su fuente médica y registro de relaciones.
 - **Copias de seguridad** cifradas con contraseña.
 - **Actualizaciones** desde Ajustes. Es lo único que usa internet.
 
