@@ -1,4 +1,5 @@
 import 'day.dart';
+import 'medicine.dart';
 
 enum Flow {
   light('Leve'),
@@ -188,6 +189,8 @@ class Journal {
     this.periods = const [],
     this.entries = const {},
     this.confirmedLong = const {},
+    this.medicines = const [],
+    this.doses = const {},
     this.settings = const Settings(),
   });
 
@@ -196,6 +199,7 @@ class Journal {
   /// Two periods cannot start closer than this.
   static const minGap = 10;
   static const maxLength = 15;
+  static const _daysOfDoses = 90;
 
   /// Oldest first.
   final List<Period> periods;
@@ -203,6 +207,11 @@ class Journal {
 
   /// Starts after a long gap that she said was real.
   final Set<DateTime> confirmedLong;
+
+  final List<Medicine> medicines;
+
+  /// Doses she ticked, by medicine. Scheduled times, not when she took them.
+  final Map<int, Set<DateTime>> doses;
   final Settings settings;
 
   Iterable<DateTime> get starts => periods.map((p) => p.start);
@@ -211,11 +220,15 @@ class Journal {
     List<Period>? periods,
     Map<DateTime, DayEntry>? entries,
     Set<DateTime>? confirmedLong,
+    List<Medicine>? medicines,
+    Map<int, Set<DateTime>>? doses,
     Settings? settings,
   }) => Journal(
     periods: periods ?? this.periods,
     entries: entries ?? this.entries,
     confirmedLong: confirmedLong ?? this.confirmedLong,
+    medicines: medicines ?? this.medicines,
+    doses: doses ?? this.doses,
     settings: settings ?? this.settings,
   );
 
@@ -282,6 +295,46 @@ class Journal {
     return copyWith(entries: next);
   }
 
+  int get nextMedicineId =>
+      medicines.fold(0, (last, m) => m.id > last ? m.id : last) + 1;
+
+  /// Adds [medicine], or replaces the one with the same id.
+  Journal withMedicine(Medicine medicine) => copyWith(
+    medicines: [
+      for (final m in medicines)
+        if (m.id == medicine.id) medicine else m,
+      if (!medicines.any((m) => m.id == medicine.id)) medicine,
+    ],
+  );
+
+  Journal withoutMedicine(int id) => copyWith(
+    medicines: [
+      for (final m in medicines)
+        if (m.id != id) m,
+    ],
+    doses: {...doses}..remove(id),
+  );
+
+  bool isTaken(int medicine, DateTime at) =>
+      doses[medicine]?.contains(at) ?? false;
+
+  /// Ticks or unticks a dose, and forgets those too old to matter.
+  Journal withDose(int medicine, DateTime at, {required bool taken}) {
+    final oldest = DateTime(at.year, at.month, at.day - _daysOfDoses);
+    final kept = {
+      for (final d in doses[medicine] ?? const <DateTime>{})
+        if (!d.isBefore(oldest) && d != at) d,
+      if (taken) at,
+    };
+    final next = {...doses};
+    if (kept.isEmpty) {
+      next.remove(medicine);
+    } else {
+      next[medicine] = kept;
+    }
+    return copyWith(doses: next);
+  }
+
   static void _check(Period period, List<Period> others, DateTime today) {
     final start = period.start, end = period.end;
     if (start.isAfter(today) || (end != null && end.isAfter(today))) {
@@ -321,6 +374,13 @@ class Journal {
         dayText(day): entry.toJson(),
     },
     'confirmedLong': [for (final d in confirmedLong) dayText(d)],
+    if (medicines.isNotEmpty)
+      'medicines': [for (final m in medicines) m.toJson()],
+    if (doses.isNotEmpty)
+      'doses': {
+        for (final MapEntry(key: id, value: taken) in doses.entries)
+          '$id': [for (final at in taken) momentText(at)],
+      },
     'settings': settings.toJson(),
   };
 
@@ -354,6 +414,15 @@ class Journal {
           parseDay(day): DayEntry.fromJson(entry),
       },
       confirmedLong: {for (final d in _list(map['confirmedLong'])) parseDay(d)},
+      medicines: [
+        for (final m in _list(map['medicines'])) Medicine.fromJson(m),
+      ],
+      doses: {
+        for (final MapEntry(key: id, value: taken) in _map(
+          map['doses'] ?? const {},
+        ).entries)
+          int.parse('$id'): {for (final at in _list(taken)) parseMoment(at)},
+      },
       settings: Settings.fromJson(map['settings'] ?? const {}),
     );
   }
