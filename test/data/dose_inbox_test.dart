@@ -40,6 +40,23 @@ void main() {
     expect(await take(), [a, b]);
   });
 
+  test('one ticked while the others are being saved is not lost', () async {
+    inbox.add(a);
+    final got = <Dose>[];
+    await inbox.take((doses) async {
+      got.addAll(doses);
+      inbox.add(b);
+    });
+    expect(got, [a]);
+    expect(await take(), [b]);
+  });
+
+  test('two readings at once give each dose once', () async {
+    inbox.add(a);
+    final both = await Future.wait([take(), take()]);
+    expect(both.expand((d) => d), [a]);
+  });
+
   test('a line cut in the middle is skipped', () async {
     inbox.add(a);
     File(inbox.path).writeAsStringSync('2 2026-12-', mode: FileMode.append);
