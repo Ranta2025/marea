@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/day.dart';
@@ -44,7 +46,7 @@ class _MedicineFormState extends State<MedicineForm> {
     _showName = widget.medicine?.showName ?? !model.settings.discreet;
     _start =
         widget.medicine?.start ??
-        DateTime(now.year, now.month, now.day, now.hour + 1);
+        DateTime(now.year, now.month, now.day, min(now.hour + 1, 23));
     if (_times.isEmpty) _times = [21 * 60];
   }
 

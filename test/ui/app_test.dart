@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:marea/data/dose_inbox.dart';
 import 'package:marea/data/journal_store.dart';
 import 'package:marea/domain/day.dart';
 import 'package:marea/domain/journal.dart' hide Flow;
@@ -301,6 +302,60 @@ void main() {
       expect(store.saved!.isTaken(1, at), isTrue);
       expect(scheduler.dismissed, [doseReminderId(1, at)]);
       expect(find.text('8:00 a. m. · Sin marcar'), findsNothing);
+    });
+
+    testWidgets('one added late at night can still be taken tonight', (
+      tester,
+    ) async {
+      now = DateTime(2026, 12, 29, 23, 10);
+      addTearDown(() => now = start);
+      await open(tester, regular);
+      await tap(tester, 'Pastillas');
+      await tap(tester, 'Agregar');
+      await tester.enterText(find.byType(TextField).first, 'X');
+      await tap(tester, 'Guardar');
+      expect(dayOf(store.saved!.medicines.single.start!), today);
+    });
+
+    group('ticked from the notification', () {
+      late Directory dir;
+      late DoseInbox inbox;
+      final at = DateTime(2026, 12, 29, 8);
+
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp('marea');
+        inbox = DoseInbox('${dir.path}/doses.log')..add((medicine: 1, at: at));
+      });
+      tearDown(() => dir.delete(recursive: true));
+
+      AppModel read({bool damaged = false, Journal? journal}) => AppModel(
+        store: store,
+        scheduler: scheduler,
+        inbox: inbox,
+        journal: journal ?? regular.withMedicine(amoxicillin),
+        damaged: damaged,
+        clock: () => now,
+      );
+
+      test('is saved', () async {
+        await read().readInbox();
+        expect(store.saved!.isTaken(1, at), isTrue);
+      });
+
+      test('waits when it could not be saved', () async {
+        store.fail = true;
+        await read().readInbox();
+        store.fail = false;
+        await read().readInbox();
+        expect(store.saved!.isTaken(1, at), isTrue);
+      });
+
+      test('saves nothing over damaged data or for a deleted one', () async {
+        await read(damaged: true).readInbox();
+        expect(store.saved, isNull);
+        await read(journal: regular).readInbox();
+        expect(store.saved, isNull);
+      });
     });
 
     testWidgets('it can be changed, deleted and brought back', (tester) async {

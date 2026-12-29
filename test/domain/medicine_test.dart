@@ -93,6 +93,16 @@ void main() {
       expect(days[21], DateTime(2026, 12, 29, 21));
     });
 
+    test('the next dose of one that starts in a month is on its first day', () {
+      final m = Medicine(
+        id: 1,
+        name: 'X',
+        times: const [9 * 60],
+        start: DateTime(2027, 1, 28, 13),
+      );
+      expect(m.nextAfter(now), DateTime(2027, 1, 28, 9));
+    });
+
     test('nothing before the start and the end is left out', () {
       expect(between(every(8), DateTime(2026, 12, 1), start), isEmpty);
     });

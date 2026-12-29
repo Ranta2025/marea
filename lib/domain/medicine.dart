@@ -67,7 +67,7 @@ class Medicine {
     if (hours != null) {
       final first = start!;
       final skipped = from.isAfter(first)
-          ? from.difference(first).inHours ~/ hours
+          ? _onClock(from).difference(_onClock(first)).inHours ~/ hours
           : 0;
       // Counted on the clock, so a time change does not move the doses.
       for (var i = skipped; ; i++) {
@@ -103,10 +103,19 @@ class Medicine {
     }
   }
 
+  /// The same clock reading, where every day has 24 hours.
+  static DateTime _onClock(DateTime t) =>
+      DateTime.utc(t.year, t.month, t.day, t.hour, t.minute);
+
   DateTime? nextAfter(DateTime moment) {
     // A pack rests 7 days, so the next dose is always closer than this.
     final horizon = DateTime(moment.year, moment.month, moment.day + 10);
-    final from = start != null && start!.isAfter(horizon) ? start! : moment;
+    final first = start;
+    final from = first == null || !first.isAfter(horizon)
+        ? moment
+        : everyHours != null
+        ? first
+        : DateTime(first.year, first.month, first.day);
     return dosesBetween(
       from,
       DateTime(from.year, from.month, from.day + 10),

@@ -87,16 +87,18 @@ class AppModel extends ChangeNotifier {
 
   /// Ticks the doses she marked from their notifications.
   Future<void> readInbox() async {
+    // Without her medicines nothing would match, and the ticks would be lost.
+    if (damaged) return;
     try {
       await inbox?.take((doses) async {
-        final known = {for (final m in _journal.medicines) m.id};
+        final ids = {for (final m in _journal.medicines) m.id};
+        final known = doses.where((d) => ids.contains(d.medicine));
+        if (known.isEmpty) return;
         await update(
-          doses
-              .where((d) => known.contains(d.medicine))
-              .fold(
-                _journal,
-                (j, d) => j.withDose(d.medicine, d.at, taken: true),
-              ),
+          known.fold(
+            _journal,
+            (j, d) => j.withDose(d.medicine, d.at, taken: true),
+          ),
         );
         if (_saveFailed) throw StateError('The doses were not saved');
       });
