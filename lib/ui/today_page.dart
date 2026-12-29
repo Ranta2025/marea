@@ -9,11 +9,17 @@ import 'log_page.dart';
 import 'medicines_page.dart';
 import 'month_grid.dart';
 import 'palette.dart';
-import 'palette_picker.dart';
 import 'sea.dart';
 
 class TodayPage extends StatelessWidget {
-  const TodayPage({super.key});
+  const TodayPage({
+    super.key,
+    required this.onSettings,
+    required this.onMedicines,
+  });
+
+  final VoidCallback onSettings;
+  final VoidCallback onMedicines;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +36,16 @@ class TodayPage extends StatelessWidget {
               children: [
                 PageTitle(
                   'Hoy, ${shortDate(model.today)}',
-                  trailing: const PaletteButton(),
+                  trailing: IconButton(
+                    tooltip: 'Ajustes',
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.colors.surface,
+                      foregroundColor: context.colors.deep,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: onSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
@@ -56,7 +71,7 @@ class TodayPage extends StatelessWidget {
                           _Week(status),
                           const SizedBox(height: 14),
                           _LogRow(model.today),
-                          const _Doses(),
+                          _Doses(onMore: onMedicines),
                         ],
                       ),
                     ),
@@ -353,9 +368,11 @@ class _LogRow extends StatelessWidget {
   }
 }
 
-/// The doses of today that are late or come next. Nothing without medicines.
+/// The one dose that is late or comes next today. The rest have their own tab.
 class _Doses extends StatelessWidget {
-  const _Doses();
+  const _Doses({required this.onMore});
+
+  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -370,9 +387,18 @@ class _Doses extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14),
       child: Panel(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          children: [for (final d in waiting.take(late + 1)) DoseTile(d)],
-        ),
+        child: late > 1
+            ? ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                title: Text(
+                  '$late dosis sin marcar',
+                  style: const TextStyle(fontSize: 17),
+                ),
+                subtitle: const Muted('Toca para verlas'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onMore,
+              )
+            : DoseTile(waiting.first),
       ),
     );
   }

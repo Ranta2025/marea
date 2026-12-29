@@ -1,36 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state/app_model.dart';
-import 'common.dart';
 import 'palette.dart';
-
-Future<void> showPalettePicker(BuildContext context) => showModalBottomSheet(
-  context: context,
-  isScrollControlled: true,
-  builder: (context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionTitle('Colores'),
-          const SizedBox(height: 4),
-          const Muted(
-            'Elige el que más te guste. Puedes cambiarlo cuando quieras.',
-          ),
-          const SizedBox(height: 16),
-          const PaletteChoices(),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Listo'),
-          ),
-        ],
-      ),
-    ),
-  ),
-);
 
 class PaletteChoices extends StatelessWidget {
   const PaletteChoices({super.key});
@@ -99,33 +70,6 @@ class PaletteChoices extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The current color, one tap away from the others.
-class PaletteButton extends StatelessWidget {
-  const PaletteButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return IconButton(
-      tooltip: 'Cambiar colores',
-      style: IconButton.styleFrom(
-        backgroundColor: colors.surface,
-        minimumSize: const Size(48, 48),
-      ),
-      onPressed: () => showPalettePicker(context),
-      icon: Container(
-        width: 20,
-        height: 20,
-        decoration: BoxDecoration(
-          color: colors.main,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.deep, width: 1.5),
-        ),
       ),
     );
   }

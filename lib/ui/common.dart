@@ -204,3 +204,41 @@ class ChoicePill extends StatelessWidget {
     );
   }
 }
+
+/// A label and its value, which goes below when both do not fit.
+class ValueRow extends StatelessWidget {
+  const ValueRow(this.label, this.value, this.onTap, {super.key});
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 56),
+      width: double.infinity,
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 16)),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: context.colors.deep,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

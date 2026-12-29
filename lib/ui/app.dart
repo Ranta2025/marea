@@ -83,13 +83,16 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  static const _settings = 4;
   int _page = 0;
 
-  void _open(int page) {
-    setState(() => _page = page);
+  void _open(int page) => setState(() => _page = page);
+
+  void _openSettings() {
     final updates = widget.updates;
-    if (page != _settings) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => SettingsPage(updates: updates)),
+    );
     updates.loadInstalled();
     // The only thing that uses the internet, and only when she comes here.
     if (updates.available == null) updates.check();
@@ -107,11 +110,13 @@ class _ShellState extends State<Shell> {
         body: SafeArea(
           bottom: false,
           child: switch (_page) {
-            0 => const TodayPage(),
+            0 => TodayPage(
+              onSettings: _openSettings,
+              onMedicines: () => _open(2),
+            ),
             1 => const CalendarPage(),
             2 => const MedicinesPage(),
-            3 => const PatternsPage(),
-            _ => SettingsPage(updates: widget.updates),
+            _ => const PatternsPage(),
           },
         ),
         bottomNavigationBar: NavigationBarTheme(
@@ -155,7 +160,6 @@ class _ShellState extends State<Shell> {
                 icon: Icon(Icons.bar_chart),
                 label: 'Patrones',
               ),
-              NavigationDestination(icon: Icon(Icons.tune), label: 'Ajustes'),
             ],
           ),
         ),

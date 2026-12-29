@@ -225,36 +225,6 @@ class _MedicineFormState extends State<MedicineForm> {
     );
   }
 
-  /// A label and its value, which goes below when both do not fit.
-  Widget _tappable(String label, String value, VoidCallback onTap) => InkWell(
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Row(
-        children: [
-          Expanded(
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              children: [
-                Text(label, style: const TextStyle(fontSize: 16)),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: context.colors.deep,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
   List<Widget> _everyHours() {
     final start = _start!;
     final today = AppScope.of(context).today;
@@ -279,7 +249,7 @@ class _MedicineFormState extends State<MedicineForm> {
         max: Medicine.maxHours,
         onChanged: (v) => setState(() => _hours = v),
       ),
-      _tappable('Primera dosis', clockText(start), () async {
+      ValueRow('Primera dosis', clockText(start), () async {
         final minutes = await _pickTime(start.hour * 60 + start.minute);
         if (minutes == null) return;
         setState(
@@ -287,7 +257,7 @@ class _MedicineFormState extends State<MedicineForm> {
               _start = DateTime(start.year, start.month, start.day, 0, minutes),
         );
       }),
-      _tappable('Empieza', _dayName(start, today), () => _pickStart(today)),
+      ValueRow('Empieza', _dayName(start, today), () => _pickStart(today)),
     ];
   }
 
@@ -298,7 +268,7 @@ class _MedicineFormState extends State<MedicineForm> {
         Row(
           children: [
             Expanded(
-              child: _tappable(
+              child: ValueRow(
                 _times.length == 1 ? 'Hora' : 'Hora ${i + 1}',
                 clockText(DateTime(2000, 1, 1, 0, minutes)),
                 () async {
@@ -341,7 +311,7 @@ class _MedicineFormState extends State<MedicineForm> {
         onChanged: (v) => setState(() => _rest = v),
       ),
       if (_rest || _days != null)
-        _tappable(
+        ValueRow(
           _rest ? 'Día 1 de la caja' : 'Empieza',
           _dayName(_start!, today),
           () => _pickStart(today),

@@ -38,75 +38,77 @@ class SettingsPage extends StatelessWidget {
       onChanged: onChanged,
     );
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 28),
-      children: [
-        const PageTitle('Ajustes'),
-        _section('Colores', const [PaletteChoices()]),
-        _section('Avisos', [
-          toggle(
-            'Avisarme',
-            'Antes de la fecha y si pasa sin que anotes nada',
-            settings.notify,
-            (v) => _setNotify(context, v),
-          ),
-          if (settings.notify) ...[
-            toggle(
-              'Mensajes discretos',
-              'El aviso no menciona el período',
-              settings.discreet,
-              (v) => set(settings.copyWith(discreet: v)),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Hora del aviso'),
-              trailing: Text(
-                _hour(settings.noticeHour),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () => _pickHour(context),
-            ),
-          ],
-        ]),
-        _section('Tu ciclo', [
-          const CycleSettings(),
-          if (!settings.hormonal)
-            toggle(
-              'Mostrar días fértiles',
-              'Es una estimación. No sirve para evitar un embarazo',
-              settings.showFertile,
-              (v) => set(settings.copyWith(showFertile: v)),
-            ),
-        ]),
-        _section('Tus datos', [
-          _link(
-            'Guardar una copia',
-            'Un archivo cifrado con tu contraseña',
-            () => _export(context),
-          ),
-          _link(
-            'Restaurar una copia',
-            'Cambia lo que hay ahora por lo de la copia',
-            () => _restore(context),
-          ),
-          _link(
-            'Borrar todos mis datos',
-            'Deja la app como recién instalada',
-            () => _erase(context),
-          ),
-        ]),
-        _section('Actualizaciones', [_Updates(updates)]),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
-          child: Muted(
-            'Las fechas son estimaciones a partir de lo que anotas. No '
-            'sustituyen a tu médico.',
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: context.colors.background,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Ajustes',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
         ),
-      ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 28),
+        children: [
+          _section('Colores', const [PaletteChoices()]),
+          _section('Avisos', [
+            toggle(
+              'Avisarme',
+              'Antes de la fecha y si pasa sin que anotes nada',
+              settings.notify,
+              (v) => _setNotify(context, v),
+            ),
+            if (settings.notify) ...[
+              toggle(
+                'Mensajes discretos',
+                'El aviso no menciona el período',
+                settings.discreet,
+                (v) => set(settings.copyWith(discreet: v)),
+              ),
+              ValueRow(
+                'Hora del aviso',
+                _hour(settings.noticeHour),
+                () => _pickHour(context),
+              ),
+            ],
+          ]),
+          _section('Tu ciclo', [
+            const CycleSettings(),
+            if (!settings.hormonal)
+              toggle(
+                'Mostrar días fértiles',
+                'Es una estimación. No sirve para evitar un embarazo',
+                settings.showFertile,
+                (v) => set(settings.copyWith(showFertile: v)),
+              ),
+          ]),
+          _section('Tus datos', [
+            _link(
+              'Guardar una copia',
+              'Un archivo cifrado con tu contraseña',
+              () => _export(context),
+            ),
+            _link(
+              'Restaurar una copia',
+              'Cambia lo que hay ahora por lo de la copia',
+              () => _restore(context),
+            ),
+            _link(
+              'Borrar todos mis datos',
+              'Deja la app como recién instalada',
+              () => _erase(context),
+            ),
+          ]),
+          _section('Actualizaciones', [_Updates(updates)]),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
+            child: Muted(
+              'Las fechas son estimaciones a partir de lo que anotas. No '
+              'sustituyen a tu médico.',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -285,6 +287,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (sure != true) return;
+    if (context.mounted) Navigator.of(context).pop();
     await model.erase();
   }
 }

@@ -128,6 +128,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> settings(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('home shows the days left, the date and the range', (
     tester,
   ) async {
@@ -214,10 +219,10 @@ void main() {
 
   testWidgets('a palette changes the whole app and is saved', (tester) async {
     await open(tester, regular);
-    await tester.tap(find.byTooltip('Cambiar colores'));
-    await tester.pumpAndSettle();
+    await settings(tester);
     await tap(tester, 'Menta');
-    await tap(tester, 'Listo');
+    await tester.tap(find.byTooltip('Atrás'));
+    await tester.pumpAndSettle();
     final context = tester.element(find.text('4 días'));
     expect(context.colors.id, 'menta');
     expect(Theme.of(context).scaffoldBackgroundColor, const Color(0xFFF0FAF6));
@@ -358,6 +363,15 @@ void main() {
       });
     });
 
+    testWidgets('home shows one line, however many are late', (tester) async {
+      now = DateTime(2026, 12, 29, 20);
+      addTearDown(() => now = start);
+      await open(tester, regular.withMedicine(amoxicillin));
+      expect(find.byType(Checkbox), findsNothing);
+      await tap(tester, '2 dosis sin marcar');
+      expect(find.byType(Checkbox), findsNWidgets(2));
+    });
+
     testWidgets('it can be changed, deleted and brought back', (tester) async {
       await open(tester, regular.withMedicine(amoxicillin));
       await tap(tester, 'Pastillas');
@@ -397,7 +411,7 @@ void main() {
 
   testWidgets('erasing asks first and forgets everything', (tester) async {
     await open(tester, regular);
-    await tap(tester, 'Ajustes');
+    await settings(tester);
     await tap(tester, 'Borrar todos mis datos');
     await tap(tester, 'Cancelar');
     expect(model.journal.periods, hasLength(5));
@@ -411,17 +425,13 @@ void main() {
   testWidgets('every page fits a small phone with large text', (tester) async {
     for (final journal in [regular, const Journal(settings: ready)]) {
       await open(tester, journal, textScale: 1.8, size: const Size(320, 600));
-      for (final page in [
-        'Calendario',
-        'Pastillas',
-        'Patrones',
-        'Ajustes',
-        'Hoy',
-      ]) {
+      for (final page in ['Calendario', 'Pastillas', 'Patrones', 'Hoy']) {
         await tester.tap(find.text(page).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: page);
       }
+      await settings(tester);
+      expect(tester.takeException(), isNull, reason: 'Ajustes');
       await tester.pumpWidget(const SizedBox());
     }
   });
