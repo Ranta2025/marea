@@ -8,6 +8,7 @@ import '../domain/journal.dart';
 import '../domain/reminders.dart';
 import '../services/home_widget.dart';
 import '../services/notifications.dart';
+import '../ui/palette.dart';
 
 /// The journal on screen. Every change is saved and plans the reminders again.
 class AppModel extends ChangeNotifier {
@@ -66,7 +67,10 @@ class AppModel extends ChangeNotifier {
   Future<void> planAgain() async {
     await _showOnHome();
     try {
-      await scheduler.replaceAll(planReminders(_journal, _clock()));
+      await scheduler.replaceAll(
+        planReminders(_journal, _clock()),
+        accent: Palette.byId(settings.palette).deep.toARGB32(),
+      );
     } catch (error) {
       // The dates on screen are still right without reminders.
       debugPrint('Reminders were not scheduled: $error');

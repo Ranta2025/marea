@@ -24,8 +24,9 @@ abstract class ReminderScheduler {
   /// Asks for permission. False when she says no.
   Future<bool> requestPermission();
 
-  /// Leaves exactly [reminders] waiting, and nothing else.
-  Future<void> replaceAll(List<Reminder> reminders);
+  /// Leaves exactly [reminders] waiting, and nothing else. [accent] is the
+  /// color of her palette.
+  Future<void> replaceAll(List<Reminder> reminders, {required int accent});
 
   /// Takes a reminder off the screen, when it was already showing.
   Future<void> dismiss(int id);
@@ -81,9 +82,9 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) {
+  Future<void> replaceAll(List<Reminder> reminders, {required int accent}) {
     // One at a time: two quick changes must not mix their reminders.
-    final done = _pending.then((_) => _replaceAll(reminders));
+    final done = _pending.then((_) => _replaceAll(reminders, Color(accent)));
     _pending = done.catchError((_) {});
     return done;
   }
@@ -92,7 +93,7 @@ class LocalReminderScheduler implements ReminderScheduler {
   /// phone puts the app into deep sleep or she stops it, Android drops its
   /// alarms and the plugin still lists them. The same id replaces the old one,
   /// so a cut halfway loses nothing that was right.
-  Future<void> _replaceAll(List<Reminder> reminders) async {
+  Future<void> _replaceAll(List<Reminder> reminders, Color accent) async {
     await _ensureReady();
     final wanted = {for (final r in reminders) r.id};
     for (final old in await _plugin.pendingNotificationRequests()) {
@@ -101,7 +102,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     final exact = await _android?.canScheduleExactNotifications() ?? false;
     for (final reminder in reminders) {
       try {
-        await _schedule(reminder, exact: exact && reminder.exact);
+        await _schedule(reminder, accent, exact: exact && reminder.exact);
       } catch (error) {
         // One that fails must not take the others with it.
         debugPrint('Reminder ${reminder.id} was not scheduled: $error');
@@ -119,12 +120,16 @@ class LocalReminderScheduler implements ReminderScheduler {
     }),
   };
 
-  Future<void> _schedule(Reminder reminder, {required bool exact}) {
+  Future<void> _schedule(
+    Reminder reminder,
+    Color accent, {
+    required bool exact,
+  }) {
     final at = reminder.at;
     final isDose = reminder.exact;
     return _plugin.zonedSchedule(
       id: reminder.id,
-      title: 'Marea',
+      title: reminder.title,
       body: reminder.body,
       payload: _payload(reminder),
       scheduledDate: tz.TZDateTime(
@@ -145,10 +150,16 @@ class LocalReminderScheduler implements ReminderScheduler {
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.reminder,
+          color: accent,
+          largeIcon: DrawableResourceAndroidBitmap(
+            'notice_${reminder.art.name}',
+          ),
+          // Shows the whole text when she opens it, instead of cutting it.
+          styleInformation: BigTextStyleInformation(reminder.body),
           visibility: NotificationVisibility.private,
           actions: [
             if (reminder.dose != null)
-              const AndroidNotificationAction('taken', 'Ya la tomé'),
+              AndroidNotificationAction('taken', reminder.button!),
           ],
         ),
       ),

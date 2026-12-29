@@ -246,15 +246,42 @@ void main() {
       expect({for (final r in plan) r.id}, hasLength(4));
     });
 
-    test('discreet by default, explicit when she wants', () {
-      final words = RegExp('período|llegó|fue', caseSensitive: false);
-      for (final r in planReminders(regular, now)) {
-        expect(r.body, isNot(matches(words)));
+    test('discreet by default: useful, without saying what it is about', () {
+      final words = RegExp(
+        'período|llegó|llegar|fue|atras',
+        caseSensitive: false,
+      );
+      final plan = planReminders(regular, now);
+      for (final r in plan) {
+        expect('${r.title} ${r.body}', isNot(matches(words)));
       }
+      expect(plan.first.title, 'Se acerca una fecha');
+      expect(
+        plan.first.body,
+        'Es alrededor del sábado 2 de enero. Toca para ver los detalles.',
+      );
+    });
+
+    test('explicit when she wants', () {
       final open = regular.copyWith(settings: const Settings(discreet: false));
       expect(
-        planReminders(open, now).first.body,
-        'Tu período puede llegar en unos 2 días.',
+        [for (final r in planReminders(open, now)) (r.title, r.body)],
+        [
+          (
+            'Tu período se acerca',
+            'Puede llegarte el sábado 2 de enero, en unos 2 días. Buen momento '
+                'para tener todo a mano.',
+          ),
+          ('¿Ya te llegó?', 'Hoy es el día más probable. Anótalo en un toque.'),
+          (
+            '¿Te llegó estos días?',
+            'Un par de días de diferencia es habitual. Si ya te llegó, anótalo.',
+          ),
+          (
+            '¿Cómo va todo?',
+            'Van 5 días más de lo esperado. Si ya te llegó, anota la fecha.',
+          ),
+        ],
       );
     });
 

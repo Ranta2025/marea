@@ -39,8 +39,15 @@ class FakeScheduler implements ReminderScheduler {
   Future<bool> requestPermission() async => allowed;
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async =>
-      planned = reminders;
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    required int accent,
+  }) async {
+    planned = reminders;
+    this.accent = accent;
+  }
+
+  int? accent;
 
   final dismissed = <int>[];
   Set<Obstacle> found = {};
@@ -241,6 +248,7 @@ void main() {
     expect(context.colors.id, 'menta');
     expect(Theme.of(context).scaffoldBackgroundColor, const Color(0xFFF0FAF6));
     expect(store.saved!.settings.palette, 'menta');
+    expect(scheduler.accent, Palette.byId('menta').deep.toARGB32());
   });
 
   testWidgets('the welcome records dates and asks for permission', (

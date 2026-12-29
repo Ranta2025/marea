@@ -208,27 +208,39 @@ void main() {
     });
 
     test('the name is only shown when she wants', () {
-      String body(bool show) => planReminders(
-        const Journal().withMedicine(
-          Medicine(
-            id: 1,
-            name: 'Ibuprofeno',
-            amount: '1 pastilla',
-            times: const [900],
-            showName: show,
-          ),
-        ),
-        now,
-      ).first.body;
-      expect(body(true), 'Ibuprofeno, 1 pastilla');
-      expect(body(false), 'Es hora de tu recordatorio.');
+      Reminder first(bool show, [String amount = '1 pastilla']) =>
+          planReminders(
+            const Journal().withMedicine(
+              Medicine(
+                id: 1,
+                name: 'Ibuprofeno',
+                amount: amount,
+                times: const [900],
+                showName: show,
+              ),
+            ),
+            now,
+          ).first;
+      final shown = first(true);
+      expect(
+        (shown.title, shown.body),
+        ('Ibuprofeno', '1 pastilla, a las 3:00 p. m.'),
+      );
+      expect((shown.button, shown.art), ('Ya la tomé', NoticeArt.dose));
+      expect(first(true, '').body, 'Es la hora: 3:00 p. m.');
+      final hidden = first(false);
+      expect(
+        (hidden.title, hidden.body),
+        ('Es tu hora', 'Tu recordatorio de las 3:00 p. m.'),
+      );
+      expect((hidden.button, hidden.art), ('Hecho', NoticeArt.cycle));
     });
 
     test('at most 100, and the last one asks to open the app', () {
       final plan = planReminders(const Journal().withMedicine(every(1)), now);
       expect(plan, hasLength(101));
       expect(plan.last.dose, isNull);
-      expect(plan.last.body, 'Abre Marea para seguir recibiendo avisos.');
+      expect(plan.last.title, 'Abre Marea un momento');
       expect({for (final r in plan) r.id}, hasLength(101));
       expect(plan.every((r) => r.id > 0 && r.id < 1 << 31), isTrue);
     });
@@ -273,13 +285,16 @@ void main() {
 
       final scheduler = LocalReminderScheduler(DoseInbox('/unused'));
       final at = DateTime(DateTime.now().year + 1);
-      final plan = [Reminder(1, at, 'a'), Reminder(2, at, 'b', exact: true)];
-      await scheduler.replaceAll(plan);
+      final plan = [
+        Reminder(1, at, 'a', ''),
+        Reminder(2, at, 'b', '', exact: true),
+      ];
+      await scheduler.replaceAll(plan, accent: 0xFF2C6596);
       expect(calls, ['cancel 99', 'schedule 1', 'schedule 2']);
 
       // A force stop drops the alarms, but the plugin still lists them.
       calls.clear();
-      await scheduler.replaceAll(plan);
+      await scheduler.replaceAll(plan, accent: 0xFF2C6596);
       expect(calls, ['schedule 1', 'schedule 2']);
     },
   );
