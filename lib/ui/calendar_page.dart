@@ -140,7 +140,10 @@ Future<void> _openDay(BuildContext page, DateTime day) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SectionTitle(longDate(day)),
-                    if (entry != null) Muted(entrySummary(entry)),
+                    if (entry != null)
+                      Muted(
+                        entrySummary(entry, intimacy: model.settings.intimacy),
+                      ),
                     if (future)
                       const Muted('Podrás anotar cuando llegue ese día.'),
                   ],

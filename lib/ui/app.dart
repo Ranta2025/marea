@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,8 +33,22 @@ class _MareaAppState extends State<MareaApp> {
     _listener;
   }
 
+  Timer? _hour;
+
+  /// The night can start or end with the app open.
+  void _wakeAtNextHour(AppModel model) {
+    _hour?.cancel();
+    if (!model.settings.night) return;
+    final now = model.now;
+    final next = DateTime(now.year, now.month, now.day, now.hour + 1);
+    _hour = Timer(next.difference(now), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   void dispose() {
+    _hour?.cancel();
     _listener.dispose();
     super.dispose();
   }
@@ -42,8 +58,10 @@ class _MareaAppState extends State<MareaApp> {
     model: widget.model,
     child: Builder(
       builder: (context) {
-        final settings = AppScope.of(context).settings;
-        final palette = Palette.byId(settings.palette);
+        final model = AppScope.of(context);
+        final settings = model.settings;
+        final palette = model.palette;
+        _wakeAtNextHour(model);
         return MaterialApp(
           title: 'Marea',
           debugShowCheckedModeBanner: false,

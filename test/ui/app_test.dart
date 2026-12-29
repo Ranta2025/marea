@@ -7,6 +7,7 @@ import 'package:marea/domain/day.dart';
 import 'package:marea/domain/journal.dart' hide Flow;
 import 'package:marea/domain/medicine.dart';
 import 'package:marea/domain/reminders.dart';
+import 'package:marea/domain/supplies.dart';
 import 'package:marea/services/home_widget.dart';
 import 'package:marea/services/notifications.dart';
 import 'package:marea/services/updater.dart';
@@ -150,6 +151,8 @@ void main() {
   }
 
   Future<void> settings(WidgetTester tester) async {
+    await tester.ensureVisible(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
   }
@@ -439,6 +442,132 @@ void main() {
     homeWidget.added = false;
     await tap(tester, 'Agregar a la pantalla de inicio');
     expect(find.textContaining('toca Widgets y busca Marea'), findsOneWidget);
+  });
+
+  group('optional things', () {
+    const all = Settings(
+      onboarded: true,
+      night: true,
+      tips: true,
+      intimacy: true,
+      symptomNotice: true,
+    );
+
+    testWidgets('are off, and home stays as it was', (tester) async {
+      await open(tester, regular);
+      expect(find.byIcon(Icons.spa_outlined), findsNothing);
+      expect(find.textContaining('toallas'), findsNothing);
+      await tap(tester, '¿Cómo te sientes hoy?');
+      expect(find.text('Relaciones', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('the night darkens the app at its hour and gives it back', (
+      tester,
+    ) async {
+      now = DateTime(2026, 12, 29, 21);
+      addTearDown(() => now = start);
+      await open(tester, regular.copyWith(settings: all));
+      Palette colors() => tester.element(find.text('4 días')).colors;
+      expect(colors().id, 'noche');
+      expect(model.settings.palette, 'cielo');
+      now = DateTime(2026, 12, 30, 7);
+      await tester.pump(const Duration(hours: 1));
+      await tester.pumpAndSettle();
+      expect(tester.element(find.text('3 días')).colors.id, 'cielo');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the hours are chosen in Ajustes', (tester) async {
+      await open(tester, regular);
+      await settings(tester);
+      await tap(tester, 'Oscurecer de noche');
+      await tap(tester, 'Desde');
+      await tester.scrollUntilVisible(
+        find.text('10:00 p. m.'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('10:00 p. m.'));
+      await tester.pumpAndSettle();
+      expect(store.saved!.settings.night, isTrue);
+      expect(store.saved!.settings.nightFrom, 22);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('pads are counted, and home says when few are left', (
+      tester,
+    ) async {
+      await open(tester, regular);
+      await settings(tester);
+      await tap(tester, 'Contar toallas y tampones');
+      await tap(tester, '+8');
+      await tap(tester, 'Guardar');
+      final saved = store.saved!.supplies!;
+      expect((saved.count, saved.since, saved.perDay), (8, today, 4));
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unas 8'), findsOneWidget);
+      await tap(tester, 'Quedan pocas toallas o tampones');
+      await tap(tester, '+16');
+      await tap(tester, 'Guardar');
+      expect(store.saved!.supplies!.count, 24);
+      expect(find.text('Quedan pocas toallas o tampones'), findsNothing);
+      await settings(tester);
+      await tap(tester, 'Contar toallas y tampones');
+      expect(store.saved!.supplies, isNull);
+    });
+
+    testWidgets('sex is noted, and home never shows it', (tester) async {
+      await open(
+        tester,
+        regular.copyWith(settings: ready.copyWith(intimacy: true)),
+      );
+      await tap(tester, '¿Cómo te sientes hoy?');
+      await tap(tester, 'Con protección');
+      await tap(tester, 'Guardar');
+      expect(store.saved!.entries[today]!.intimacy, Intimacy.protected);
+      expect(find.textContaining('protección'), findsNothing);
+      await tap(tester, 'Calendario');
+      await tap(tester, '29');
+      expect(find.text('Relaciones con protección'), findsOneWidget);
+    });
+
+    testWidgets('a tip names its source', (tester) async {
+      await open(
+        tester,
+        regular.copyWith(settings: ready.copyWith(tips: true)),
+      );
+      expect(find.byIcon(Icons.spa_outlined), findsOneWidget);
+      expect(
+        find.textContaining(RegExp('MedlinePlus|NHS|FDA')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('blocked notifications are said in Ajustes', (tester) async {
+      scheduler.found = {Obstacle.notifications, Obstacle.battery};
+      await open(tester, regular);
+      await settings(tester);
+      await tap(tester, 'Activar avisos');
+      expect(scheduler.removed, [Obstacle.notifications]);
+    });
+
+    testWidgets('all together fit a small phone with large text', (
+      tester,
+    ) async {
+      final full = regular
+          .copyWith(settings: all.copyWith(night: false))
+          .withSupplies(Supplies(count: 3, since: today, perDay: 4))
+          .withMedicine(const Medicine(id: 1, name: 'Hierro', times: [1260]));
+      await open(tester, full, textScale: 1.8, size: const Size(320, 600));
+      expect(tester.takeException(), isNull);
+      await settings(tester);
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tap(tester, 'Te quedan');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('erasing asks first and forgets everything', (tester) async {

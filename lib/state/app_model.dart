@@ -37,6 +37,11 @@ class AppModel extends ChangeNotifier {
 
   Journal get journal => _journal;
   Settings get settings => _journal.settings;
+
+  /// The colors of right now: hers, or the dark ones at night.
+  Palette get palette =>
+      Palette.byId(settings.isNight(now) ? 'noche' : settings.palette);
+
   DateTime get now => _clock();
   DateTime get today => dayOf(_clock());
   CycleStatus get status => CycleStatus.of(_journal, today);

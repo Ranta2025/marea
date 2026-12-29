@@ -22,6 +22,7 @@ class _ReportSheet extends StatefulWidget {
 
 class _ReportSheetState extends State<_ReportSheet> {
   bool _medicines = true;
+  bool _intimacy = false;
   bool _busy = false;
 
   Future<void> _save() async {
@@ -32,7 +33,12 @@ class _ReportSheetState extends State<_ReportSheet> {
     String? message;
     try {
       final bytes = await reportPdf(
-        Report.of(model.journal, model.now, medicines: _medicines),
+        Report.of(
+          model.journal,
+          model.now,
+          medicines: _medicines,
+          intimacy: _intimacy,
+        ),
       );
       final saved = await FilePicker.saveFile(
         fileName: 'resumen-${dayText(model.today)}.pdf',
@@ -72,6 +78,13 @@ class _ReportSheetState extends State<_ReportSheet> {
               title: const Text('Incluir lo que tomas'),
               value: _medicines,
               onChanged: (v) => setState(() => _medicines = v),
+            ),
+          if (AppScope.of(context).settings.intimacy)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Incluir relaciones'),
+              value: _intimacy,
+              onChanged: (v) => setState(() => _intimacy = v),
             ),
           const SizedBox(height: 16),
           FilledButton(

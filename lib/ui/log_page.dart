@@ -6,11 +6,15 @@ import '../state/app_model.dart';
 import 'common.dart';
 import 'palette.dart';
 
-String entrySummary(DayEntry entry) => [
+/// What she noted, in a line. Sex only appears where she looks for that day,
+/// never on the first screen.
+String entrySummary(DayEntry entry, {bool intimacy = false}) => [
   if (entry.flow != null) 'Flujo ${entry.flow!.label.toLowerCase()}',
   for (final s in entry.symptoms) s.label,
   for (final m in entry.moods) m.label,
   if (entry.note.isNotEmpty) entry.note,
+  if (intimacy && entry.intimacy != null)
+    'Relaciones ${entry.intimacy!.label.toLowerCase()}',
 ].join(' · ');
 
 Future<void> openLog(BuildContext context, DateTime day) => Navigator.push(
@@ -29,6 +33,7 @@ class LogPage extends StatefulWidget {
 
 class _LogPageState extends State<LogPage> {
   Flow? _flow;
+  Intimacy? _intimacy;
   final _symptoms = <Symptom>{};
   final _moods = <Mood>{};
   final _note = TextEditingController();
@@ -42,6 +47,7 @@ class _LogPageState extends State<LogPage> {
     final entry = AppScope.of(context).journal.entries[widget.day];
     if (entry == null) return;
     _flow = entry.flow;
+    _intimacy = entry.intimacy;
     _symptoms.addAll(entry.symptoms);
     _moods.addAll(entry.moods);
     _note.text = entry.note;
@@ -59,6 +65,7 @@ class _LogPageState extends State<LogPage> {
       symptoms: {..._symptoms},
       moods: {..._moods},
       note: _note.text.trim(),
+      intimacy: _intimacy,
     );
     applyChange(context, (j) => j.withEntry(widget.day, entry), 'Guardado.');
     Navigator.pop(context);
@@ -104,6 +111,12 @@ class _LogPageState extends State<LogPage> {
                         () => _toggle(_moods, m),
                       ),
                   ]),
+                  if (AppScope.of(context).settings.intimacy)
+                    _group('Relaciones', [
+                      _chip('No', _intimacy == null, () => _intimacy = null),
+                      for (final i in Intimacy.values)
+                        _chip(i.label, _intimacy == i, () => _intimacy = i),
+                    ]),
                   const SectionTitle('Notas'),
                   const SizedBox(height: 8),
                   TextField(

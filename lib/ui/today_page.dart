@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/cycle_status.dart';
 import '../domain/day.dart';
 import '../domain/journal.dart';
+import '../domain/tips.dart';
 import '../state/app_model.dart';
 import 'common.dart';
 import 'log_page.dart';
@@ -10,6 +11,7 @@ import 'medicines_page.dart';
 import 'month_grid.dart';
 import 'palette.dart';
 import 'sea.dart';
+import 'supplies_sheet.dart';
 
 class TodayPage extends StatelessWidget {
   const TodayPage({
@@ -72,6 +74,8 @@ class TodayPage extends StatelessWidget {
                           const SizedBox(height: 14),
                           _LogRow(model.today),
                           _Doses(onMore: onMedicines),
+                          _LowSupplies(status),
+                          if (model.settings.tips) _TipOfDay(status),
                         ],
                       ),
                     ),
@@ -353,7 +357,7 @@ class _LogRow extends StatelessWidget {
               children: [
                 const SectionTitle('¿Cómo te sientes hoy?'),
                 Muted(
-                  entry == null
+                  entry == null || entrySummary(entry).isEmpty
                       ? 'Síntomas, ánimo y notas'
                       : entrySummary(entry),
                 ),
@@ -399,6 +403,79 @@ class _Doses extends StatelessWidget {
                 onTap: onMore,
               )
             : DoseTile(waiting.first),
+      ),
+    );
+  }
+}
+
+/// Only when there will not be enough for a period that is near.
+class _LowSupplies extends StatelessWidget {
+  const _LowSupplies(this.status);
+
+  final CycleStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = AppScope.of(context);
+    final supplies = model.journal.supplies;
+    if (supplies == null || !supplies.isUrgent(model.journal, status)) {
+      return const SizedBox.shrink();
+    }
+    final left = supplies.left(model.journal, model.today);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Panel(
+        onTap: () => showSuppliesSheet(context),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionTitle('Quedan pocas toallas o tampones'),
+                  Muted(left == 0 ? 'Quizá ya ninguna' : 'Unas $left'),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Icon(Icons.shopping_bag_outlined),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TipOfDay extends StatelessWidget {
+  const _TipOfDay(this.status);
+
+  final CycleStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final tip = tipOf(AppScope.of(context).journal, status);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.spa_outlined, color: context.colors.deep),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: tip.text,
+                children: [
+                  TextSpan(
+                    text: '  ${tip.source.publisher}',
+                    style: TextStyle(fontSize: 14, color: context.colors.muted),
+                  ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 16, height: 1.4),
+            ),
+          ),
+        ],
       ),
     );
   }

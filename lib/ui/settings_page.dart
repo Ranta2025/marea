@@ -11,9 +11,11 @@ import '../domain/journal.dart';
 import '../state/app_model.dart';
 import '../state/update_controller.dart';
 import 'common.dart';
+import 'obstacle_panel.dart';
 import 'onboarding.dart';
 import 'palette.dart';
 import 'palette_picker.dart';
+import 'supplies_sheet.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.updates});
@@ -53,12 +55,33 @@ class SettingsPage extends StatelessWidget {
           _section('Apariencia', [
             const PaletteChoices(),
             const SizedBox(height: 8),
+            toggle(
+              'Oscurecer de noche',
+              'Cambia sola a colores oscuros, con tu horario',
+              settings.night,
+              (v) => set(settings.copyWith(night: v)),
+            ),
+            if (settings.night) ...[
+              ValueRow('Desde', _hour(settings.nightFrom), () async {
+                final hour = await _pickHour(context, settings.nightFrom);
+                if (hour != null) set(settings.copyWith(nightFrom: hour));
+              }),
+              ValueRow('Hasta', _hour(settings.nightTo), () async {
+                final hour = await _pickHour(context, settings.nightTo);
+                if (hour != null) set(settings.copyWith(nightTo: hour));
+              }),
+            ],
             _link(
               'Agregar a la pantalla de inicio',
               'Los días que faltan, la fecha y tu próxima pastilla',
               () => _addWidget(context),
             ),
           ]),
+          if (settings.notify)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: ObstaclePanel(battery: false),
+            ),
           _section('Avisos', [
             toggle(
               'Avisarme',
@@ -73,11 +96,20 @@ class SettingsPage extends StatelessWidget {
                 settings.discreet,
                 (v) => set(settings.copyWith(discreet: v)),
               ),
-              ValueRow(
-                'Hora del aviso',
-                _hour(settings.noticeHour),
-                () => _pickHour(context),
+              toggle(
+                'Avisar de los síntomas',
+                'El día antes de lo que suele repetirse',
+                settings.symptomNotice,
+                (v) => set(settings.copyWith(symptomNotice: v)),
               ),
+              ValueRow('Hora del aviso', _hour(settings.noticeHour), () async {
+                final hour = await _pickHour(
+                  context,
+                  settings.noticeHour,
+                  first: 6,
+                );
+                if (hour != null) set(settings.copyWith(noticeHour: hour));
+              }),
             ],
           ]),
           _section('Tu ciclo', [
@@ -89,6 +121,34 @@ class SettingsPage extends StatelessWidget {
                 settings.showFertile,
                 (v) => set(settings.copyWith(showFertile: v)),
               ),
+          ]),
+          _section('Si te sirve', [
+            toggle(
+              'Consejos del día',
+              'Una frase en Hoy, con su fuente médica',
+              settings.tips,
+              (v) => set(settings.copyWith(tips: v)),
+            ),
+            toggle(
+              'Contar toallas y tampones',
+              'Calculo cuántas quedan y te aviso si son pocas',
+              model.journal.supplies != null,
+              (v) => v
+                  ? showSuppliesSheet(context)
+                  : model.update(model.journal.withSupplies(null)),
+            ),
+            if (model.journal.supplies case final supplies?)
+              ValueRow(
+                'Te quedan',
+                'unas ${supplies.left(model.journal, model.today)}',
+                () => showSuppliesSheet(context),
+              ),
+            toggle(
+              'Registrar relaciones',
+              'Una pregunta más al anotar tu día',
+              settings.intimacy,
+              (v) => set(settings.copyWith(intimacy: v)),
+            ),
           ]),
           _section('Tus datos', [
             _link(
@@ -177,31 +237,28 @@ class SettingsPage extends StatelessWidget {
     await model.updateSettings(model.settings.copyWith(notify: on));
   }
 
-  static Future<void> _pickHour(BuildContext context) async {
-    final model = AppScope.of(context);
-    final hour = await showModalBottomSheet<int>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (var h = 6; h <= 23; h++)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                title: Text(_hour(h), style: const TextStyle(fontSize: 17)),
-                selected: h == model.settings.noticeHour,
-                trailing: h == model.settings.noticeHour
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () => Navigator.pop(context, h),
-              ),
-          ],
-        ),
+  static Future<int?> _pickHour(
+    BuildContext context,
+    int current, {
+    int first = 0,
+  }) => showModalBottomSheet<int>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (var h = first; h <= 23; h++)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              title: Text(_hour(h), style: const TextStyle(fontSize: 17)),
+              selected: h == current,
+              trailing: h == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, h),
+            ),
+        ],
       ),
-    );
-    if (hour == null) return;
-    await model.updateSettings(model.settings.copyWith(noticeHour: hour));
-  }
+    ),
+  );
 
   static Future<void> _export(BuildContext context) async {
     final model = AppScope.of(context);

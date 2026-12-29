@@ -95,6 +95,19 @@ class CycleWidget : AppWidgetProvider() {
                 .firstOrNull { it.getInt("minutes") >= now }
         }
 
+        /** Hers, or the dark ones during her night. */
+        private fun colors(data: JSONObject): JSONObject {
+            // Version 1.2 saved them beside the text, and the widget is redrawn
+            // after an update before the app sends them again.
+            val hers = data.optJSONObject("colors") ?: data
+            val night = data.optJSONObject("night") ?: return hers
+            val from = night.getInt("from")
+            val to = night.getInt("to")
+            val now = minutesNow()
+            val dark = if (from <= to) now in from until to else now >= from || now < to
+            return if (dark) night.getJSONObject("colors") else hers
+        }
+
         private fun views(context: Context, wide: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.cycle_widget)
             views.setOnClickPendingIntent(
@@ -108,12 +121,13 @@ class CycleWidget : AppWidgetProvider() {
                 ),
             )
             val data = data(context) ?: return views
+            val colors = colors(data)
             val day = today(data)
             val date = day?.getString("date") ?: "Abre la app"
             val caption = day?.getString("caption").orEmpty()
             fun line(id: Int, text: String, color: String) {
                 views.setTextViewText(id, text)
-                views.setTextColor(id, data.getInt(color))
+                views.setTextColor(id, colors.getInt(color))
                 views.setViewVisibility(id, if (text.isEmpty()) View.GONE else View.VISIBLE)
             }
             line(R.id.widget_big, day?.getString("big") ?: "Marea", "ink")
@@ -122,8 +136,8 @@ class CycleWidget : AppWidgetProvider() {
             line(R.id.widget_date, date, "ink")
             line(R.id.widget_range, day?.getString("range").orEmpty(), "muted")
             line(R.id.widget_dose, nextDose(day)?.getString("text").orEmpty(), "ink")
-            views.setInt(R.id.widget_background, "setColorFilter", data.getInt("background"))
-            views.setInt(R.id.widget_sea, "setColorFilter", data.getInt("sea"))
+            views.setInt(R.id.widget_background, "setColorFilter", colors.getInt("background"))
+            views.setInt(R.id.widget_sea, "setColorFilter", colors.getInt("sea"))
             return views
         }
 
@@ -142,14 +156,22 @@ class CycleWidget : AppWidgetProvider() {
             }.timeInMillis
 
         /**
-         * At midnight, or when the dose it shows is past. Without waking the
-         * phone: it is enough that it is right when looked at.
+         * At midnight, when the dose it shows is past or when the night starts
+         * or ends. Without waking the phone: it is enough that it is right when looked at.
          */
         private fun scheduleNext(context: Context) {
-            val dose = data(context)?.let { nextDose(today(it)) }
+            val data = data(context)
+            val night = data?.optJSONObject("night")
+            val now = minutesNow()
+            val minute = listOfNotNull(
+                data?.let { nextDose(today(it)) }?.let { it.getInt("minutes") + 1 },
+                night?.getInt("from"),
+                night?.getInt("to"),
+                24 * 60,
+            ).filter { it > now }.min()
             val next = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, dose?.let { it.getInt("minutes") + 1 } ?: (24 * 60))
+                set(Calendar.MINUTE, minute)
                 set(Calendar.SECOND, 5)
             }
             context.getSystemService(AlarmManager::class.java).set(
